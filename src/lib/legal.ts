@@ -4,8 +4,8 @@ export const LEGAL = {
   entity: "Redream",
   /** Registered office address in India. */
   address: "Pune, Maharashtra",
-  /** Grievance Officer (IT Rules 2021, DPDP Act 2023). The rules expect a named person; add the name here once one is appointed. */
-  grievanceOfficer: "Grievance Officer",
+  /** Named Grievance Officer (IT Rules 2021, DPDP Act 2023). */
+  grievanceOfficer: "Shubhendu Das",
   /** City whose courts have jurisdiction. */
   courtCity: "Pune",
   grievanceEmail: "grievance@redream.in",

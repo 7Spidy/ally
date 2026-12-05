@@ -99,7 +99,7 @@ export default function TermsPage() {
           <p>We maintain a published safety protocol that covers: detecting expressions of suicidal ideation or self-harm, stopping role-play and showing crisis resources, blocking sexual content with anyone we believe is under 18, and not presenting companions as licensed professionals. It is at <Link href="/safety">ally.redream.in/safety</Link>. Where the law requires (for example California from July 2027), we report aggregate, non-identifying statistics on how often it activates.</p>
           <h2>12. Grievances, complaints and appeals</h2>
           <p><strong>Grievance Officer (India IT Rules 2021 and DPDP Act 2023):</strong></p>
-          <p>{LEGAL.grievanceOfficer}, {LEGAL.entity}, {LEGAL.address}. Email: grievance@redream.in.</p>
+          <p>{LEGAL.grievanceOfficer}, Grievance Officer, {LEGAL.entity}, {LEGAL.address}. Email: grievance@redream.in.</p>
           <ul>
           <li>We acknowledge a complaint within 24 hours and resolve it within <strong>7 days</strong>.</li>
           <li>If you report intimate or sexual content of yourself shared without consent, we act within <strong>2 hours</strong>. Lawful government or court orders are acted on within <strong>3 hours</strong>.</li>
