@@ -6,7 +6,7 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { useAlly } from "@/state/useAlly";
 import { useSheet } from "@/state/useSheet";
-import { NO_BACK_STEPS, ORDER, STAGE_LABELS, backTargetFor, stageFill, stepFromPathname } from "./_lib/steps";
+import { NO_BACK_STEPS, ORDER, backTargetFor, stageFill, stepFromPathname } from "./_lib/steps";
 import { OnboardingToastProvider } from "./_lib/Toast";
 import styles from "./layout.module.css";
 
@@ -24,7 +24,7 @@ const X_ICON = (
 /** Marks the history entry that sits on top of the current onboarding screen and absorbs a back press. */
 const GUARD = "__allyOnboardingGuard";
 /** A second back press inside this window is swallowed: the first one's screen change is still landing. */
-export const BACK_DEBOUNCE_MS = 400;
+const BACK_DEBOUNCE_MS = 400;
 
 /**
  * Phone-chrome wrapper shared by every /onboarding/* route: the progress
@@ -131,14 +131,13 @@ export default function OnboardingLayout({ children }: { children: React.ReactNo
   }, [handleBack]);
 
   const fill = step ? stageFill(step) : null;
-  const stageIdx = fill ? fill.findIndex((f) => f < 1) : -1;
   const showBack = !!step && !NO_BACK_STEPS.has(step);
 
   return (
     <OnboardingToastProvider>
       <div className={styles.screen}>
         {fill && (
-          <div className={styles.rule} role="progressbar" aria-label={STAGE_LABELS[stageIdx < 0 ? 2 : stageIdx]} aria-valuemin={0} aria-valuemax={3} aria-valuenow={Number(fill.reduce((a, b) => a + b, 0).toFixed(2))}>
+          <div className={styles.rule} aria-hidden="true">
             {fill.map((f, k) => (
               <span key={k} className={styles.part}>
                 <i style={{ width: `${f * 100}%` }} />

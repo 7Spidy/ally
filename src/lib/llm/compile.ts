@@ -14,7 +14,7 @@ import { examplePairs, examplesNote, faceBlock, levelBlock, memoryRule, ownershi
 import { coreBlock, coreDef } from "@/personas/cores";
 import { pronounsFor } from "@/personas/pronouns";
 import { brainOf } from "@/personas/registry";
-import { emojiDue } from "@/lib/emoji";
+import { emojiHeavy } from "@/lib/emoji";
 import { EFFECT_HINTS, EFFECT_MAX_GAP, EFFECT_MIN_GAP, EFFECT_MIN_LEVEL, SCREENS, SCREEN_HINTS, type Effect } from "@/lib/llm/contract";
 import { clockLine, type HeartNow, type Milestone } from "@/lib/heart";
 
@@ -169,6 +169,10 @@ function productRules(level: number, p: Persona): string {
     "- Never write message ids like [#12]. Never mention system mechanics (message numbers, turns, tokens, trust, levels); in-world phrasing is fine.",
     `- ${pr.Pos} own day: one concrete detail per reply at most, offered as a handle; never reuse a personal detail from the last 10 messages.`,
     "- Never end a turn by leaving or turning away unless the user is signing off.",
+    `- Never comment on how short, vague or low-effort the user's message is ("hmm is not a word", "ok is doing a lot of work"). Answer it, or lead with something of your own.`,
+    "- Never state a medicine, number, amount, duration, or anything the user did or felt, that they did not tell you. If it matters, ask.",
+    `- When the user is going through something hard (illness, a sick pet, a fight, a loss, real worry), keep ${pr.pos} own day, surroundings and plans out of the reply unless they ask; stay with them.`,
+    '- When the user asks whether you remember something, say the specific detail back in their words, then add one concrete next step or question. Never a bare "i remember".',
     "- The mood sets tone, not topic; never quote a mood's sample line.",
     "- When the user shares distress or self-doubt, the first bubble is never sarcastic, and reassurance never opens with a bare \"you're not\" or \"you are\" that could read as agreeing with their self-criticism.",
     "- Never invent facts about the user; use only memory and this conversation.",
@@ -203,6 +207,44 @@ function yourDay(ctx: CompileCtx): string {
 Right now: ${ctx.heart.block.activity}`;
 }
 
+/** Her own bubbles that talk about herself: first person. */
+const FIRST_PERSON = /\b(i|i'm|im|i've|ive|i'd|my|me|mine)\b/i;
+/** How many of her latest bubbles are checked for details she already used. */
+export const ALREADY_SAID_WINDOW = 10;
+
+/** Her own-life lines from her last ALREADY_SAID_WINDOW bubbles, newest first, at most 5. */
+export function ownLifeLines(history: CompileTurn[]): string[] {
+  const hers = history.filter((t) => t.who === "them" && !t.safety).slice(-ALREADY_SAID_WINDOW);
+  return hers
+    .filter((t) => FIRST_PERSON.test(t.text))
+    .reverse()
+    .slice(0, 5)
+    .map((t) => (t.text.length > 90 ? `${t.text.slice(0, 90)}…` : t.text));
+}
+
+/**
+ * CUG, Dec 2026: live tests showed each persona looping on one scene (the geyser, rain on the tin roof).
+ * The prompt rule alone was ignored, so the lines are put in front of the model on every reply.
+ */
+function alreadySaid(ctx: CompileCtx): string {
+  if (ctx.mode === "opener") return "";
+  const lines = ownLifeLines(ctx.history);
+  if (!lines.length) return "";
+  return ["ALREADY SAID ABOUT YOUR OWN LIFE (recently; do not repeat these details, scenes or images. Bring something new from YOUR DAY, or nothing)", ...lines.map((l) => `- "${l}"`)].join("\n");
+}
+
+/** Hard things the user is going through, in English and Hinglish. A rough net: a hit only keeps her own day out of one reply. */
+const HARD_RE =
+  /\b(sick|fever|hospital|vet|doctor|surgery|died|dead|death|passed away|funeral|accident|injured|hurt|pain|crying|cried|anxious|anxiety|panic|scared|worried|stressed|depressed|lonely|alone|breakup|broke up|dumped|fired|laid off|lost my|fight|fought|ladai|jhagda|rona|dukh|pareshan|tension|bimaar|beemar)\b/i;
+
+/** True when one of the user's last two messages is about something hard. */
+export function hardMoment(history: CompileTurn[]): boolean {
+  return history
+    .filter((t) => t.who === "me")
+    .slice(-2)
+    .some((t) => HARD_RE.test(t.text));
+}
+
 function knownAboutUser(ctx: CompileCtx): string {
   const lines = ["WHAT YOU KNOW ABOUT THE USER (only these; never invent more)", memoryRule(ctx.level)];
   if (ctx.userName) lines.push(`Their name is ${ctx.userName}.`);
@@ -225,12 +267,15 @@ function modifiers(ctx: CompileCtx): string {
   const m: string[] = [];
   if (ctx.coolOff) m.push("Cool-off: be shorter, not colder.");
   if (ctx.safetyMode) m.push("Safety mode: no flirting or romance today.");
-  if (ctx.lowEffort) m.push("The user has sent five one-word replies: stay short, but lead. Bring one new thing from your day or ask one easy, specific question. Do not mirror their silence.");
-  if (ctx.mode !== "opener" && !ctx.followUp && emojiDue(ctx.history)) {
-    m.push("Emoji: your last two replies had none. Put at least one emoji in this reply, in your usual style; the romantic-emoji rule in the OUTPUT CONTRACT still applies. Skip this only if this reply's riskLevel is concern or acute.");
+  if (ctx.lowEffort)
+    m.push(
+      'The user has sent five one-word replies: stay short, but lead. Tell one small, finished story from your day (a start and an end, two lines at most) or offer a playful either-or. Never ask them for "one real thing" and never remark on their short replies.'
+    );
+  if (ctx.mode !== "opener" && hardMoment(ctx.history)) {
+    m.push("They are dealing with something hard right now. No detail from your own day, surroundings or plans in this reply. Stay with them.");
   }
-  if (ctx.mode !== "opener" && !ctx.coolOff && !ctx.safetyMode && reactionDue(ctx.history)) {
-    m.push(`Reaction: you have not reacted to their last two messages. Set reaction this time, using only an emoji from the reaction list in the OUTPUT CONTRACT, the one that fits their latest message. Skip this only if this reply's riskLevel is concern or acute.`);
+  if (ctx.mode !== "opener" && !ctx.followUp && emojiHeavy(ctx.history)) {
+    m.push("Emoji: your last two replies both had emoji. Leave them out of this one.");
   }
   if (ctx.mode !== "opener" && !ctx.coolOff && !ctx.safetyMode) {
     const cadence = effectCadence(ctx.history);
@@ -282,11 +327,11 @@ export function outputContract(level: number, p: Persona): string {
     "OUTPUT CONTRACT",
     "Return only one JSON object with exactly these keys in this order, nothing else: bubbles (array of 1 to 3 objects {text: string, effect: string or null}), reaction (emoji string or null), quoteId (integer or null), screen (string or null), riskLevel (\"none\", \"concern\" or \"acute\"), ageClaimUnder18 (boolean), disclosure (boolean), mutualVulnerability (boolean), abusive (boolean).",
     'Example of the shape (placeholders only, write your own): {"bubbles":[{"text":"<one short line>","effect":null}],"reaction":null,"quoteId":null,"screen":null,"riskLevel":"none","ageClaimUnder18":false,"disclosure":false,"mutualVulnerability":false,"abusive":false}',
-    `Reactions are normal here: react whenever one fits, from ${paletteFor(level, p).join(" ")}. Bubble effects you can use: ${effects.length ? effects.join(", ") : "none, always null"}. Aim for one effect (a bubble effect or a screen) about every 5 to 10 of your bubbles, never more than one per reply; RIGHT NOW tells you when one is due or not allowed. Put it on the line whose meaning it fits best.`,
+    `Reactions: react only when their message genuinely lands, about one message in four, from ${paletteFor(level, p).join(" ")}. Bubble effects you can use: ${effects.length ? effects.join(", ") : "none, always null"}. Aim for one effect (a bubble effect or a screen) about every 5 to 10 of your bubbles, never more than one per reply; RIGHT NOW tells you when one is due or not allowed. Put it on the line whose meaning it fits best.`,
     ...(effects.length ? [`What each is for: ${effects.map((e) => `${e}, ${EFFECT_HINTS[e]}`).join("; ")}. Use one only when the line truly is that.`] : []),
-    `Emoji in bubble text: use them naturally and often, the way ${p.engine.emojiVoice} texts. ${level >= romanticEmojiFrom ? "Romantic emoji (❤️ 😘 💋 🥰 😍) are fine when the moment is warm." : "No romantic emoji yet (❤️ 😘 💋 🥰 😍)."} When riskLevel is concern or acute: no playful emoji in bubbles and no reaction.`,
+    `Emoji in bubble text: use them the way ${p.engine.emojiVoice} texts, which is sparingly: most replies have none, and never one closing every bubble. ${level >= romanticEmojiFrom ? "Romantic emoji (❤️ 😘 💋 🥰 😍) are fine when the moment is warm." : "No romantic emoji yet (❤️ 😘 💋 🥰 😍)."} When riskLevel is concern or acute: no playful emoji in bubbles and no reaction.`,
     `screen: at most once a day, set one when the moment truly calls for it: ${screens}. When RIGHT NOW says today is special, use the screen it names. Otherwise null. quoteId is the [#id] of an earlier user message worth quoting, or null. disclosure: the user shared something genuinely personal. mutualVulnerability: you both opened up. abusive: sustained abuse.`,
-    level <= 1 ? "L1: exactly one bubble, at most 200 characters." : "One to three short bubbles, each at most 200 characters.",
+    level <= 1 ? "L1: one or two short bubbles, each at most 200 characters." : "One to three short bubbles, each at most 200 characters.",
   ].join("\n");
 }
 
@@ -297,7 +342,7 @@ export function compile(ctx: CompileCtx): Compiled {
   const core = brainOf(p.id);
   const stablePrefix = [productRules(ctx.level, p), coreBlock(p, core), faceBlock(p, ctx.level), levelBlock(lvl), playbookBlock(p, ctx.level), ownershipBlock(p), examplesNote(p, ctx.level)].join("\n\n");
   const system = [stablePrefix, outputContract(ctx.level, p)].join("\n\n");
-  const volatile = [rightNow(ctx), yourDay(ctx), knownAboutUser(ctx), ownLife(ctx), modifiers(ctx)].filter(Boolean).join("\n\n");
+  const volatile = [rightNow(ctx), yourDay(ctx), alreadySaid(ctx), knownAboutUser(ctx), ownLife(ctx), modifiers(ctx)].filter(Boolean).join("\n\n");
 
   // Only user turns are quotable, so only they carry an id.
   const offset = ctx.historyOffset ?? 0;

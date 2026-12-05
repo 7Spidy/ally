@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
+  checkConsentBoxes,
   FIXED_NOW,
   STATE_KEY,
   setClock,
@@ -18,13 +19,16 @@ import {
 
 const WOMEN = Array.from({ length: 16 }, (_, i) => `F${String(i + 1).padStart(2, "0")}`);
 
-/** Splash -> consent -> location -> gender, the first-run path (no helper stops here). */
+/** Splash -> consent -> birthday -> location -> gender, the first-run path (no helper stops here). */
 async function toGender(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Get started" }).click();
   await page.waitForURL("**/onboarding/consent");
-  await page.getByRole("checkbox").first().check();
+  await checkConsentBoxes(page);
   await page.getByRole("button", { name: "Continue" }).click();
+  await page.waitForURL("**/onboarding/birthday");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.waitForURL("**/onboarding/location");
   await page.getByRole("button", { name: "Mumbai", exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.waitForURL("**/onboarding/gender");

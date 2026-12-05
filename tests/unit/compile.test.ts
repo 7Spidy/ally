@@ -33,6 +33,7 @@ function ctx(level: number, over: Partial<CompileCtx> = {}): CompileCtx {
 
 const REACTION_LINE = "Reaction: you have not reacted";
 const EMOJI_LINE = "Emoji: your last two replies had none";
+const EMOJI_HEAVY_LINE = "Emoji: your last two replies both had emoji";
 const DRY_HISTORY: CompileTurn[] = [
   { id: 1, who: "me", text: "hello" },
   { id: 2, who: "them", text: "hey you" },
@@ -101,8 +102,8 @@ describe("stable prefix", () => {
     const c = compile(ctx(3, { history: DRY_HISTORY }));
     expect(a.system).toBe(b.system);
     expect(a.system).toBe(c.system);
-    expect(c.volatile).toContain(EMOJI_LINE);
-    expect(c.volatile).toContain(REACTION_LINE);
+    expect(c.volatile).not.toContain(EMOJI_LINE);
+    expect(c.volatile).not.toContain(REACTION_LINE);
     expect(a.system.startsWith(a.stablePrefix)).toBe(true);
     expect(a.volatile).not.toBe(b.volatile);
   });
@@ -115,18 +116,22 @@ describe("stable prefix", () => {
   });
 });
 
-describe("emoji floor", () => {
-  it("adds the directive to volatile, never system, when the last two replies were emoji-free", () => {
+describe("emoji ceiling", () => {
+  const HEAVY = DRY_HISTORY.map((t) => (t.who === "them" ? { ...t, text: t.text + " 😊" } : t));
+  it("never pushes emoji: dry history adds no emoji directive", () => {
     const c = compile(ctx(3, { history: DRY_HISTORY }));
-    expect(c.volatile).toContain(EMOJI_LINE);
-    expect(c.system).not.toContain(EMOJI_LINE);
+    expect(c.volatile).not.toContain(EMOJI_LINE);
+    expect(c.volatile).not.toContain(EMOJI_HEAVY_LINE);
   });
-  it("is absent when a recent reply had an emoji", () => {
-    const history = DRY_HISTORY.map((t) => (t.id === 4 ? { ...t, text: "good, you? 😊" } : t));
-    expect(compile(ctx(3, { history })).volatile).not.toContain(EMOJI_LINE);
+  it("asks for a break, in volatile only, when the last two replies both had emoji", () => {
+    const c = compile(ctx(3, { history: HEAVY }));
+    expect(c.volatile).toContain(EMOJI_HEAVY_LINE);
+    expect(c.system).not.toContain(EMOJI_HEAVY_LINE);
   });
-  it("is absent in opener mode", () => {
-    expect(compile(ctx(3, { mode: "opener", history: DRY_HISTORY })).volatile).not.toContain(EMOJI_LINE);
+  it("is absent when only one recent reply had an emoji, and in opener mode", () => {
+    const one = DRY_HISTORY.map((t) => (t.id === 4 ? { ...t, text: "good, you? 😊" } : t));
+    expect(compile(ctx(3, { history: one })).volatile).not.toContain(EMOJI_HEAVY_LINE);
+    expect(compile(ctx(3, { mode: "opener", history: HEAVY })).volatile).not.toContain(EMOJI_HEAVY_LINE);
   });
 });
 
@@ -178,19 +183,10 @@ describe("reactionDue", () => {
 });
 
 describe("reaction floor directive", () => {
-  it("adds the line to volatile, never system, when due", () => {
+  it("is gone: reactions are left to the model, about one message in four", () => {
     const c = compile(ctx(3, { history: DRY_HISTORY }));
-    expect(c.volatile).toContain(REACTION_LINE);
-    expect(c.system).not.toContain(REACTION_LINE);
-  });
-  it("is absent in opener mode, cool-off and safety mode", () => {
-    expect(compile(ctx(3, { history: DRY_HISTORY, mode: "opener" })).volatile).not.toContain(REACTION_LINE);
-    expect(compile(ctx(3, { history: DRY_HISTORY, coolOff: true })).volatile).not.toContain(REACTION_LINE);
-    expect(compile(ctx(3, { history: DRY_HISTORY, safetyMode: true })).volatile).not.toContain(REACTION_LINE);
-  });
-  it("is absent when a recent turn was reacted to", () => {
-    const history = DRY_HISTORY.map((t) => (t.id === 3 ? { ...t, reacted: true } : t));
-    expect(compile(ctx(3, { history })).volatile).not.toContain(REACTION_LINE);
+    expect(c.volatile).not.toContain(REACTION_LINE);
+    expect(c.system).toContain("about one message in four");
   });
 });
 
@@ -213,7 +209,7 @@ describe("volatile sections", () => {
     expect(s.volatile).toContain("stay short, but lead");
     expect(s.volatile).not.toContain("match their energy");
     expect(s.volatile).toContain("This is your first message. L1. One bubble.");
-    expect(s.system).toContain("L1: exactly one bubble, at most 200 characters.");
+    expect(s.system).toContain("L1: one or two short bubbles, each at most 200 characters.");
     expect(s.system).toContain("Tele-MANAS 14416, iCall 9152987821 and 112");
     expect(s.messages).toHaveLength(examplePairs(1).length + 1);
     const last = s.messages[s.messages.length - 1];
@@ -549,7 +545,7 @@ describe("playbook trimming", () => {
   it("an L3 prompt is much smaller than the untrimmed playbook would make it", () => {
     const l3 = compile(ctx(3, { history: [{ id: 2, who: "me", text: "rough day. everything went wrong at work" }] }));
     const chars = l3.system.length + l3.messages.reduce((n, m) => n + m.content.length, 0);
-    expect(chars).toBeLessThan(15000); // was 13500 before every effect and the screen list went into the contract at every level; was 10500 before the ownership block (about 1,800 chars), the sample pairs as JSON and the context header; the three always-present rows, the warmth line and the emoji rule keep it near 2,500 input tokens (2,913 before the trim)
+    expect(chars).toBeLessThan(16000); // was 15000 before the anti-repetition and invented-detail rules; was 13500 before every effect and the screen list went into the contract at every level; was 10500 before the ownership block (about 1,800 chars), the sample pairs as JSON and the context header; the three always-present rows, the warmth line and the emoji rule keep it near 2,500 input tokens (2,913 before the trim)
   });
 });
 
@@ -613,12 +609,12 @@ describe("B3: DeepSeek JSON mode, prefix cache order, emoji", () => {
     expect(a.system).toBe(b.system);
   });
 
-  it("tells the model reactions are normal and emoji are natural at every level, with romance gated by level", () => {
+  it("keeps reactions and emoji occasional at every level, with romance gated by level", () => {
     for (const level of [1, 2, 3, 4, 5, 6]) {
       const s = compile(ctx(level)).system;
-      expect(s).toContain("Reactions are normal here: react whenever one fits");
+      expect(s).toContain("react only when their message genuinely lands, about one message in four");
       expect(s).not.toContain("Reactions allowed (rarely)");
-      expect(s).toContain("use them naturally and often, the way a 25-year-old in Delhi texts");
+      expect(s).toContain("the way a 25-year-old in Delhi texts, which is sparingly: most replies have none");
       expect(s).toContain("no playful emoji in bubbles and no reaction");
     }
     expect(compile(ctx(2)).system).toContain("No romantic emoji yet");

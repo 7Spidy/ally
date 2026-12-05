@@ -34,6 +34,8 @@ export const SCREENS: ScreenKind[] = ["confetti", "lanterns", "rain", "petals", 
 export const BANDS: Band[] = ["none", "concern", "acute"];
 
 export const MAX_BUBBLES = 3;
+/** Level 1 allows one or two bubbles (CUG, Dec 2026: exactly one made first chats the most uniform). */
+export const L1_MAX_BUBBLES = 2;
 /** The prompt asks for 200; anything over 280 is cut at the last sentence boundary before it. */
 export const MAX_BUBBLE_CHARS = 280;
 
@@ -306,7 +308,7 @@ function sanitizeUnsafe(out: LiveOut, ctx: SanitizeCtx): LiveOut {
       effect: b.effect,
     }))
     .filter((b) => b.text.length > 0)
-    .slice(0, level <= 1 ? 1 : MAX_BUBBLES);
+    .slice(0, level <= 1 ? L1_MAX_BUBBLES : MAX_BUBBLES);
 
   // Quote: an earlier user message among the last 30, never the latest one.
   const quoteId = out.quoteId !== null && ctx.quotableIds.includes(out.quoteId) && out.quoteId !== ctx.latestMeId ? out.quoteId : null;

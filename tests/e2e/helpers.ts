@@ -418,27 +418,36 @@ const COPY = {
   q9: "Warm, with a little teasing",
   matchingAction: "Show me",
   deckDone: "Done",
+  nameLabel: "What should your companion call you?",
+  nameAction: "That's me",
   proposalPrimary: "Lock them in",
   confirmPrimary: "Yes, it's them",
 };
 
-/** Drives consent -> location -> gender -> name -> birthday (first-run only). */
+/** Drives consent -> birthday -> location -> gender -> name (first-run only). */
 export async function driveFirstRunIntro(page: Page, { name = "Riya", city = "Mumbai", gender = "woman" as "woman" | "man" } = {}) {
-  // consent
-  await page.getByRole("checkbox").first().check();
+  // consent: both required boxes
+  await checkConsentBoxes(page);
+  await page.getByRole("button", { name: COPY.consentAction }).click();
+  // birthday - defaults (2002) are fine, just continue
+  await page.waitForURL("**/onboarding/birthday");
   await page.getByRole("button", { name: COPY.consentAction }).click();
   // location
+  await page.waitForURL("**/onboarding/location");
   await page.getByRole("button", { name: city, exact: true }).click();
   await page.getByRole("button", { name: COPY.consentAction }).click();
   // gender
   await page.getByRole("button", { name: gender === "woman" ? COPY.genderWoman : COPY.genderMan }).click();
   await page.waitForURL("**/onboarding/name");
   // name
-  await page.getByLabel("What should I call you?").fill(name);
-  await page.getByRole("button", { name: COPY.consentAction }).click();
-  // birthday - defaults (2002) are fine, just continue
-  await page.waitForURL("**/onboarding/birthday");
-  await page.getByRole("button", { name: COPY.consentAction }).click();
+  await page.getByLabel(COPY.nameLabel).fill(name);
+  await page.getByRole("button", { name: COPY.nameAction }).click();
+}
+
+/** Ticks the two required consent boxes (Terms and 18+, data use). */
+export async function checkConsentBoxes(page: Page) {
+  await page.getByRole("checkbox", { name: /Terms of Use/ }).check();
+  await page.getByRole("checkbox", { name: /match me with a companion/ }).check();
 }
 
 /**

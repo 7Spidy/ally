@@ -68,3 +68,32 @@ export function emojiDue(history: { who: "them" | "me"; text: string; safety?: b
   }
   return dry >= EMOJI_MAX_DRY;
 }
+
+/**
+ * The emoji cap (CUG, Dec 2026): true when each of the persona's last EMOJI_MAX_RUN replies carried an emoji,
+ * so this one goes without. Live tests showed 50 to 100% of replies with emoji, which reads as a bot.
+ * A reply with a safety bubble stops the count.
+ */
+export const EMOJI_MAX_RUN = 2;
+
+export function emojiHeavy(history: { who: "them" | "me"; text: string; safety?: boolean }[]): boolean {
+  const replies: { text: string; safety?: boolean }[][] = [];
+  let open = false;
+  for (const t of history) {
+    if (t.who === "me") {
+      open = false;
+      continue;
+    }
+    if (open) replies[replies.length - 1].push(t);
+    else replies.push([t]);
+    open = true;
+  }
+  let run = 0;
+  for (let i = replies.length - 1; i >= 0; i--) {
+    const r = replies[i];
+    if (r.some((b) => b.safety)) break;
+    if (!r.some((b) => hasEmoji(b.text))) break;
+    run++;
+  }
+  return run >= EMOJI_MAX_RUN;
+}

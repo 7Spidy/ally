@@ -109,12 +109,12 @@ describe("compile, follow-up framing", () => {
     }
   });
 
-  it("drops the emoji-due line in follow-up mode but keeps the reaction floor", () => {
-    const history = [turn(1, "me", "a"), turn(2, "them", "no emoji here"), turn(3, "me", "b"), turn(4, "them", "none here either"), turn(5, "me", "c"), turn(6, "them", "still none")];
-    expect(lastContent(compile(ctx(1, { history })))).toContain("Emoji: your last two replies had none");
+  it("drops the emoji-heavy line in follow-up mode", () => {
+    const history = [turn(1, "me", "a"), turn(2, "them", "emoji here 😊"), turn(3, "me", "b"), turn(4, "them", "and here 😄"), turn(5, "me", "c"), turn(6, "them", "again 🙂")];
+    expect(lastContent(compile(ctx(1, { history })))).toContain("Emoji: your last two replies both had emoji");
     const f = lastContent(compile(ctx(1, { history, followUp: { unanswered: [turn(5, "me", "c")], allowEmpty: true } })));
-    expect(f).not.toContain("Emoji: your last two replies had none");
-    expect(f).toContain("Reaction: you have not reacted");
+    expect(f).not.toContain("Emoji: your last two replies both had emoji");
+    expect(f).not.toContain("Reaction: you have not reacted");
   });
 });
 

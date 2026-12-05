@@ -89,7 +89,6 @@ export const STAGES: Step[][] = [
   [...QUESTION_STEPS, "questions/tiebreak"],
   ["matching", "deck", "choosing", "proposal"],
 ];
-export const STAGE_LABELS = ["About you", "What you're like", "Meet them"] as const;
 
 /** Fill (0 to 1) of each of the three parts at this step, or null when the step shows no bar. */
 export function stageFill(step: Step): number[] | null {

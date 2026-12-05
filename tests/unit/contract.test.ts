@@ -39,9 +39,9 @@ describe("bubbles", () => {
     const r = sanitize(out({ bubbles: [b("  a  "), b("   "), b("b"), b("c"), b("d")] }), ctx());
     expect(r.bubbles.map((x) => x.text)).toEqual(["a", "b", "c"]);
   });
-  it("L1 keeps exactly one bubble", () => {
-    const r = sanitize(out({ bubbles: [b("a"), b("b")] }), ctx({ level: 1 }));
-    expect(r.bubbles).toHaveLength(1);
+  it("L1 keeps at most two bubbles", () => {
+    const r = sanitize(out({ bubbles: [b("a"), b("b"), b("c")] }), ctx({ level: 1 }));
+    expect(r.bubbles.map((x) => x.text)).toEqual(["a", "b"]);
   });
   it("leaves a bubble of up to 280 characters alone, even past the 200 the prompt asks for", () => {
     const text = "a".repeat(279) + ".";
@@ -75,9 +75,9 @@ describe("bubbles", () => {
     const r = sanitize(out({ bubbles: [b("a\nb"), b("c\nd")] }), ctx({ level: 3 }));
     expect(r.bubbles.map((x) => x.text)).toEqual(["a", "b", "c"]);
   });
-  it("keeps the L1 single-bubble rule after splitting", () => {
-    const r = sanitize(out({ bubbles: [b("only this\nnot this")] }), ctx({ level: 1 }));
-    expect(r.bubbles.map((x) => x.text)).toEqual(["only this"]);
+  it("keeps the L1 two-bubble cap after splitting", () => {
+    const r = sanitize(out({ bubbles: [b("only this\nand this\nnot this")] }), ctx({ level: 1 }));
+    expect(r.bubbles.map((x) => x.text)).toEqual(["only this", "and this"]);
   });
   it("drops blank lines, and a bubble that is only line breaks", () => {
     const r = sanitize(out({ bubbles: [b("\n\n"), b("x\n \ny")] }), ctx({ level: 3 }));
@@ -232,9 +232,9 @@ describe("effects", () => {
     expect(r.bubbles.map((x) => x.effect)).toEqual(["soft", null, null]);
   });
 
-  it("L1 keeps one bubble and it may carry an effect", () => {
-    const r = sanitize(out({ reaction: "❤️", bubbles: [b("x", "loud"), b("y")], screen: "confetti" }), ctx({ level: 1 }));
-    expect(r.bubbles).toHaveLength(1);
+  it("L1 keeps at most two bubbles and one may carry an effect", () => {
+    const r = sanitize(out({ reaction: "❤️", bubbles: [b("x", "loud"), b("y"), b("z")], screen: "confetti" }), ctx({ level: 1 }));
+    expect(r.bubbles).toHaveLength(2);
     expect(r.screen).toBe("confetti");
     expect(r.reaction).toBeNull(); // romantic reactions are not in the L1 palette
   });

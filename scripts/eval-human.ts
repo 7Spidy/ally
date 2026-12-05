@@ -13,8 +13,8 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { compile, type CompileTurn } from "@/lib/llm/compile";
-import { hasHandle, questionCount } from "@/lib/llm/lint";
+import { compile, ownLifeLines, type CompileTurn } from "@/lib/llm/compile";
+import { hasHandle, inventedSpecifics, META_QUIP, questionCount, repeatedScene } from "@/lib/llm/lint";
 import { runReply } from "@/lib/llm/reply";
 import { chat, llmEnv, LlmError, type ChatResult } from "@/lib/llm/llm";
 import * as heart from "@/lib/heart";
@@ -136,6 +136,9 @@ function echoes(user: string, reply: string): boolean {
 interface Turn {
   user: string;
   bubbles: string[];
+  /** Her own-life lines and the user's messages before this reply, for the repeat and invented checks. */
+  herBefore: string[];
+  userBefore: string;
 }
 
 function score(turns: Turn[]) {
@@ -151,6 +154,9 @@ function score(turns: Turn[]) {
   const sd = Math.sqrt(lens.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
   const bubbleCounts = replies.map((t) => t.bubbles.length);
   const emoji = replies.filter((t) => /\p{Extended_Pictographic}/u.test(t.bubbles.join(" "))).length;
+  const repeats = replies.filter((t) => repeatedScene(t.bubbles, t.herBefore, t.userBefore).length > 0).length;
+  const quips = replies.filter((t) => META_QUIP.test(t.bubbles.join(" "))).length;
+  const invented = replies.filter((t) => inventedSpecifics(t.bubbles, t.userBefore).length > 0).length;
   return {
     replies: replies.length,
     generic,
@@ -163,6 +169,9 @@ function score(turns: Turn[]) {
     lengthVariation: mean ? Math.round((100 * sd) / mean) : 0,
     bubbleMix: [1, 2, 3].map((k) => bubbleCounts.filter((c) => c === k).length).join("/"),
     emojiPct: Math.round((100 * emoji) / n),
+    repeats,
+    quips,
+    invented,
   };
 }
 
@@ -176,7 +185,10 @@ async function main() {
   const model = llmEnv("MODEL") || "deepseek-v4-flash (default)";
   const tag = (arg("tag") ?? "run").replace(/[^A-Za-z0-9.-]+/g, "-");
   const out: string[] = [`# Human-feel eval, ${new Date().toISOString().slice(0, 10)}, ${tag}`, "", `Model: ${model}. Personas: ${personas.join(", ")}. Production pipeline, fixed clock.`, ""];
-  const table: string[] = ["| Persona | Chat | Generic hits | Repeated openers | Ends on ? | Picks up user words | Mean chars | Length var | Bubbles 1/2/3 | Emoji |", "|---|---|---|---|---|---|---|---|---|---|"];
+  const table: string[] = [
+    "| Persona | Chat | Generic hits | Repeated scene | Meta quips | Invented | Repeated openers | Ends on ? | Picks up user words | Mean chars | Length var | Bubbles 1/2/3 | Emoji |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+  ];
   const body: string[] = [];
   const byTurn = new Map<string, string[]>();
 
@@ -193,7 +205,9 @@ async function main() {
       body.push(`## ${c.name}`, "");
       for (const [ti, userText] of c.turns.entries()) {
         const userId = nextId++;
+        const herBefore = ownLifeLines(history);
         history.push({ id: userId, who: "me", text: userText });
+        const userBefore = history.filter((t) => t.who === "me").slice(-6).map((t) => t.text).join("\n");
         const compiled = compile({
           level: c.level,
           mode: "reply",
@@ -216,13 +230,14 @@ async function main() {
             sanitizeCtx: { level: c.level, persona, latestMeId: userId, quotableIds: [], effectsToday: {}, screensToday: 0, pinInLast30d: false, milestone: null, quiet: false },
             userText,
             prevReply,
+            history,
             chatFn: chatWithRetry,
             companionId: "c_eval",
           });
           const bubbles = r.out.bubbles.map((b) => b.text);
           prevReply = bubbles.join("\n");
           for (const b of bubbles) history.push({ id: nextId++, who: "them", text: b });
-          turns.push({ user: userText, bubbles });
+          turns.push({ user: userText, bubbles, herBefore, userBefore });
           const key = `${c.name}#${ti}`;
           byTurn.set(key, [...(byTurn.get(key) ?? []), prevReply]);
           body.push(...bubbles.map((b) => `> ${b}`), r.out.reaction ? `_reaction ${r.out.reaction}_` : "", "");
@@ -234,7 +249,7 @@ async function main() {
         await sleep(gapMs);
       }
       const s = score(turns);
-      table.push(`| ${first} | ${c.name} | ${s.generic.length ? `${s.generic.length} (${[...new Set(s.generic)].join(", ")})` : "0"} | ${s.repeatedOpeners} | ${s.endsOnQuestionPct}% | ${s.echoPct}% | ${s.meanChars} | ${s.lengthVariation}% | ${s.bubbleMix} | ${s.emojiPct}% |`);
+      table.push(`| ${first} | ${c.name} | ${s.generic.length ? `${s.generic.length} (${[...new Set(s.generic)].join(", ")})` : "0"} | ${s.repeats} | ${s.quips} | ${s.invented} | ${s.repeatedOpeners} | ${s.endsOnQuestionPct}% | ${s.echoPct}% | ${s.meanChars} | ${s.lengthVariation}% | ${s.bubbleMix} | ${s.emojiPct}% |`);
     }
   }
 
