@@ -310,10 +310,11 @@ describe("copy", () => {
   it("50. B1: the card questions and the tiebreaker carry the exact spec copy", () => {
     expect(COPY.q5).toEqual({
       question: "After a rough day, what helps most?",
+      questionNamed: "{name}, after a rough day, what helps most?",
       options: ["Someone who notices I've gone quiet", "Talking it through until it makes sense", "Being made to laugh about it", "Being told what to do next"],
     });
     expect(COPY.q6).toEqual({
-      question: "The best conversations feel",
+      question: "The best conversations feel…",
       options: ["Clear, like I finally get it", "Easy, like we could talk about nothing", "Useful, like something got sorted", "Close, like it's just the two of us"],
     });
     expect(COPY.q7).toEqual({
@@ -321,11 +322,11 @@ describe("copy", () => {
       options: ["Someone who won't let it go", "Someone who believes in me", "Someone patient", "Someone who makes it fun"],
     });
     expect(COPY.q8).toEqual({
-      question: "With someone new, I usually",
+      question: "With someone new, I usually…",
       options: ["Open up fast if the vibe is right", "Get straight to the point", "Take my time, trust gets earned", "Listen more than I talk"],
     });
     expect(COPY.q9).toEqual({
-      question: "I'd like my companion's messages to be",
+      question: "I'd like my companion's messages to be…",
       options: ["Warm, with a little teasing", "Chaotic, with memes and bad jokes", "Thoughtful, with good questions", "Short and to the point"],
     });
     for (const q of [COPY.q5, COPY.q6, COPY.q7, COPY.q8, COPY.q9]) expect(q.options.length).toBe(4);

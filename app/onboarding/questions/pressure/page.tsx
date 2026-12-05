@@ -31,7 +31,7 @@ export default function PressurePage() {
       }
     }
     dispatch({ type: "SET_ANSWER", key: "q10", value });
-    router.push("/onboarding/questions/interests");
+    router.replace("/onboarding/questions/interests");
   }
 
   return (

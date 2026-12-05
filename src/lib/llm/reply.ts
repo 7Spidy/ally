@@ -7,7 +7,7 @@
 import { chat, LlmContentFilter, requestShape, type ChatArgs, type ChatResult } from "@/lib/llm/llm";
 import { LIVE_OUT_SCHEMA, LIVE_OUT_SCHEMA_FOLLOWUP, parseLiveOut, sanitize, type LiveOut, type SanitizeCtx } from "@/lib/llm/contract";
 import { instructionFor, lintReply, type LintRule } from "@/lib/llm/lint";
-import type { Compiled } from "@/lib/llm/compile";
+import { ownLifeLines, type Compiled, type CompileTurn } from "@/lib/llm/compile";
 
 export type ChatFn = (args: ChatArgs) => Promise<ChatResult>;
 
@@ -28,6 +28,8 @@ export interface RunReplyArgs {
   seed?: number;
   /** A follow-up that may send no bubbles (a tapback alone). Default false. */
   allowEmpty?: boolean;
+  /** The conversation window, for lint rules g (repeated own scene) and i (invented specifics). Undefined skips g. */
+  history?: CompileTurn[];
 }
 
 /** How the JSON retry ladder went for the first (pre-lint) generation. */
@@ -169,7 +171,19 @@ export async function runReply(args: RunReplyArgs): Promise<RunReplyResult> {
   const firstClean = sanitize(first, args.sanitizeCtx);
   // Crisis and age-check replies are never linted or rewritten.
   const lintable = args.userText !== "" && firstClean.bubbles.length > 0 && firstClean.riskLevel === "none" && !firstClean.ageClaimUnder18;
-  const lintOpts = { prevReply: args.prevReply, quiet: args.quiet, people: args.sanitizeCtx.persona.engine.people };
+  const lintOpts = {
+    prevReply: args.prevReply,
+    quiet: args.quiet,
+    people: args.sanitizeCtx.persona.engine.people,
+    herRecent: args.history ? ownLifeLines(args.history) : undefined,
+    userRecent: args.history
+      ? args.history
+          .filter((t) => t.who === "me")
+          .slice(-6)
+          .map((t) => t.text)
+          .join("\n")
+      : undefined,
+  };
   const firstHits = lintable ? lintReply(firstClean, args.userText, lintOpts) : [];
   if (!firstHits.length) return { raw: first, out: firstClean, firstHits, secondHits: null, regenerated: false, usage, ladder, filtered };
 

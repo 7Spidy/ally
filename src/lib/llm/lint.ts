@@ -7,7 +7,7 @@
 
 import type { LiveOut } from "@/lib/llm/contract";
 
-export type LintRule = "a" | "b" | "c" | "d" | "e" | "f";
+export type LintRule = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j";
 
 export interface LintOpts {
   /** The previous companion reply (its bubbles joined with newlines). Undefined skips rule e. */
@@ -16,6 +16,49 @@ export interface LintOpts {
   quiet?: boolean;
   /** Her people (persona.engine.people), who may be named only with an introduction. Empty skips rule a. */
   people?: string[];
+  /** Her own-life lines from her recent bubbles (compile's ownLifeLines). Empty skips rule g. */
+  herRecent?: string[];
+  /** The user's recent messages joined, for rules g and i. Undefined means only userText. */
+  userRecent?: string;
+}
+
+/** Common words that say nothing about a scene; never counted as a repeated detail. */
+const COMMON = new Set(
+  "about above after again against almost already always another anything around because before being better between bring could didn't doesn't doing don't every everything feels first going gonna gotta great guess haha hahaha happy heard honestly kinda later least little lol maybe might morning never night nothing other people pretty probably quite really right should since something sorry still stuff sure tell thank thanks thats that's their there these thing things think those though through today tomorrow tonight totally under until wanna wasn't weird what's where which while whole would wouldn't yeah years yesterday you're your yours actually anyway enough evening everyone feeling minute minutes moment okay start started story talk talking trying week weekend while".split(" ")
+);
+const words = (t: string) => t.toLowerCase().match(/[a-z][a-z']+/g) ?? [];
+const FIRST_PERSON = /\b(i|i'm|im|i've|ive|i'd|my|me|mine)\b/i;
+
+/** Scene words (5+ letters, not common) she used in recent own-life lines that come back in a first-person bubble now, and the user did not bring up. */
+export function repeatedScene(texts: string[], herRecent: string[], userText: string): string[] {
+  const user = new Set(words(userText));
+  const before = new Set(herRecent.flatMap(words).filter((w) => w.length >= 5 && !COMMON.has(w) && !user.has(w)));
+  const now = texts.filter((t) => FIRST_PERSON.test(t)).flatMap(words);
+  return [...new Set(now.filter((w) => before.has(w)))];
+}
+
+/** Remarks on the user's short or vague message. */
+export const META_QUIP = /\b(is not a (real )?(word|thing|answer|reply|sentence|day report)|isn['’]t a (real )?(word|answer|reply)|(is|was) doing (a lot of|so much|all the|the heavy) (\w+ )?(work|lifting|heavy lifting)|read (that|this) as a (yes|no)\b|take (that|this) as (deep |strong |total )?(agreement|a yes)|very committal|one[- ]word (answer|reply|replies|answers))\b/i;
+
+const DURATION = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|a few|several)\s+(?:hours?|days?|weeks?|months?|years?)\b|\bfor years\b/gi;
+const MEDICINE = /\b(doxy\w*|paracetamol|crocin|dolo|calpol|ibuprofen|combiflam|antibiotics?|amoxicillin|azithro\w*|cetirizine|metformin|insulin|steroids?)\b/gi;
+
+const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+
+/** Sentences (20+ characters) of this reply that her previous reply already said, word for word: re-asked questions and recycled openings. */
+export function echoesPrevious(texts: string[], prevReply: string): string[] {
+  const prev = norm(prevReply);
+  if (!prev) return [];
+  const sentences = texts.flatMap((t) => t.split(/(?<=[.?!…])\s+|\n/)).map(norm);
+  return sentences.filter((s) => s.length >= 20 && prev.includes(s));
+}
+
+/** Durations and medicines in the reply that the user never said. */
+export function inventedSpecifics(texts: string[], userText: string): string[] {
+  const reply = texts.join(" ");
+  const user = userText.toLowerCase();
+  const found = [...(reply.match(DURATION) ?? []), ...(reply.match(MEDICINE) ?? [])].map((x) => x.toLowerCase());
+  return [...new Set(found.filter((x) => !user.includes(x)))];
 }
 
 /** A word-boundary match for any of her people, or null when she has none. */
@@ -62,6 +105,11 @@ export function lintReply(out: Pick<LiveOut, "bubbles">, userText: string, opts:
   if (NOT_ALLOWED.test(reply)) hits.push("d");
   if (!opts.quiet && opts.prevReply !== undefined && !hasHandle(opts.prevReply.split("\n")) && !hasHandle(texts) && !SIGN_OFF.test(userText)) hits.push("e");
   if (questionCount(texts) > 1) hits.push("f");
+  const userAll = `${opts.userRecent ?? ""}\n${userText}`;
+  if (opts.herRecent?.length && repeatedScene(texts, opts.herRecent, userAll).length) hits.push("g");
+  if (META_QUIP.test(reply)) hits.push("h");
+  if (inventedSpecifics(texts, userAll).length) hits.push("i");
+  if (opts.prevReply && echoesPrevious(texts, opts.prevReply).length) hits.push("j");
   return hits;
 }
 
@@ -72,6 +120,10 @@ const INSTRUCTION: Record<LintRule, string> = {
   d: 'Never say "not allowed". Put any limit as your own choice or a plain fact.',
   e: "Your last two replies left the user nothing to pick up. End this one with a handle: one specific question about what they just said, a short open loop from your own day with no time promise, an opinion they might push back on, or a callback to something they told you. Keep your voice and your level.",
   f: "You asked more than one question in a single reply. Keep the most specific one and turn the rest into statements.",
+  g: "You brought back a detail or scene from your own life that you already used recently. Drop it: bring something new from YOUR DAY, or leave your own day out of this reply.",
+  h: "You commented on how short or vague the user's message was. Don't. Answer what they said, or lead with something of your own.",
+  j: "You repeated a line or question from your previous reply word for word. Say something new; if they skipped your question, let it go.",
+  i: "You stated a medicine, number or length of time the user never told you. Take it out; if it matters, ask them.",
 };
 
 /** A short instruction to append for the regeneration. */

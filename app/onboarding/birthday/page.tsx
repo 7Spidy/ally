@@ -65,7 +65,7 @@ export default function BirthdayPage() {
       }
     }
     dispatch({ type: "SET_BIRTHDAY", dob: gate.dob, age: gate.age });
-    router.push("/onboarding/questions/disclosure");
+    router.replace("/onboarding/location");
   }
 
   return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { AiTag } from "@/components/AiTag";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { Companion } from "@/state/schema";
@@ -34,6 +35,7 @@ export function CompanionCard({ companion, template }: { companion: Companion; t
     >
       <Image src={"/" + template.reveal} alt="" fill className={styles.image} sizes="300px" />
       <div className={styles.scrim} />
+      <AiTag style={{ top: 18, left: 18 }} />
       {companion.unread > 0 && (
         <span className={styles.badge}>{fill(COPY.home.cardUnreadBadge, { n: companion.unread })}</span>
       )}

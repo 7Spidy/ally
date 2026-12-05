@@ -47,7 +47,7 @@ export function useCardQuestion(key: "q5" | "q6" | "q7" | "q8" | "q9", next: str
     }
     dispatch({ type: "SET_ANSWER", key, value: i });
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => router.push(next), ADVANCE_MS);
+    timer.current = setTimeout(() => router.replace(next), ADVANCE_MS);
   }
 
   return { flow: state.flow, index, select, isRound2: state.flow?.kind === "round2" };

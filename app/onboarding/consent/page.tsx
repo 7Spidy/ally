@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAlly } from "@/state/useAlly";
 import { useAuth } from "@/state/useAuth";
@@ -23,7 +24,9 @@ export default function ConsentPage() {
   // The uid to wait for before navigating: the push must happen only after
   // AllyProvider has adopted the in-memory flow under that uid (spec §5.4).
   const [goForUid, setGoForUid] = useState<string | null>(null);
-  const [required, setRequired] = useState(!!state.user.consentAt);
+  const [terms, setTerms] = useState(!!state.user.consentAt);
+  const [dataUse, setDataUse] = useState(!!state.user.consentAt);
+  const required = terms && dataUse;
   const [marketing, setMarketing] = useState(state.user.consentMarketing);
 
   useEffect(() => {
@@ -35,7 +38,7 @@ export default function ConsentPage() {
       dispatch({ type: "CONSENT", marketing, now: now() });
       // The consent just inserted already covers live replies, so the first chat never shows the update sheet.
       dispatch({ type: "SET_CONSENT_VERSION", version: CONSENT_VERSION });
-      router.push("/onboarding/location");
+      router.replace("/onboarding/birthday");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [goForUid, ownerId]);
@@ -70,8 +73,24 @@ export default function ConsentPage() {
         <p>{COPY.consent.body}</p>
         <p>{COPY.consent.live}</p>
         <label className={styles.check}>
-          <input type="checkbox" checked={required} onChange={(e) => setRequired(e.target.checked)} />
-          <span>{COPY.consent.required}</span>
+          <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
+          <span>
+            {COPY.consent.requiredTerms[0]}
+            <Link href="/terms" className={styles.link}>
+              {COPY.consent.requiredTerms[1]}
+            </Link>
+            {COPY.consent.requiredTerms[2]}
+          </span>
+        </label>
+        <label className={styles.check}>
+          <input type="checkbox" checked={dataUse} onChange={(e) => setDataUse(e.target.checked)} />
+          <span>
+            {COPY.consent.requiredData[0]}
+            <Link href="/privacy" className={styles.link}>
+              {COPY.consent.requiredData[1]}
+            </Link>
+            {COPY.consent.requiredData[2]}
+          </span>
         </label>
         <label className={styles.check}>
           <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />

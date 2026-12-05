@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import {
+  checkConsentBoxes,
   FIXED_NOW,
   setClock,
   seedState,
@@ -58,13 +59,7 @@ test.describe("E12 screenshots of remaining screens", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Get started" }).click();
     await page.waitForURL("**/onboarding/consent");
-    await page.getByRole("checkbox").first().check();
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: "Mumbai", exact: true }).click();
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: "A woman" }).click();
-    await page.waitForURL("**/onboarding/name");
-    await page.getByLabel("What should I call you?").fill("Under Age");
+    await checkConsentBoxes(page);
     await page.getByRole("button", { name: "Continue" }).click();
     await page.waitForURL("**/onboarding/birthday");
     // pick a year that makes the user under 18 relative to FIXED_NOW (2026)

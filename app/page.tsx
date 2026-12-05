@@ -139,6 +139,9 @@ function FirstRunChoice({ onContinue, onStartOver }: { onContinue: () => void; o
         <button className="btn secondary" onClick={onStartOver}>
           Start over
         </button>
+        <Link href="/terms" className={styles.privacyLink}>
+          Terms of Use
+        </Link>
         <Link href="/privacy" className={styles.privacyLink}>
           Privacy Policy
         </Link>

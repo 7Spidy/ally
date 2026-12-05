@@ -61,7 +61,7 @@ function GenderScreen() {
       selected={state.flow.deckGender ?? null}
       isRound2={isRound2}
       onCommit={choose}
-      onRoute={() => router.push(isRound2 ? "/onboarding/questions/disclosure" : "/onboarding/name")}
+      onRoute={() => router.replace(isRound2 ? "/onboarding/questions/disclosure" : "/onboarding/name")}
     />
   );
 }

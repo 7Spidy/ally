@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { trackHealth, screenshotScreen, uniqueEmail, createUser, adminClient, fillCode, loginWithPassword } from "./helpers";
+import { checkConsentBoxes, trackHealth, screenshotScreen, uniqueEmail, createUser, adminClient, fillCode, loginWithPassword } from "./helpers";
 import { waitForCode } from "./mail";
 
 /**
@@ -18,25 +18,17 @@ test.describe("E21 under-18 purge, route guards and account deletion", () => {
     const health = trackHealth(page);
     await page.goto("/");
     await page.getByRole("button", { name: "Get started" }).click();
-    await page.getByRole("checkbox").first().check();
+    await checkConsentBoxes(page);
     await page.getByRole("button", { name: "Continue" }).click();
 
-    // The anonymous user exists once consent is accepted.
-    await page.waitForURL("**/onboarding/location");
+    // The anonymous user exists once consent is accepted. Birthday comes straight after consent.
+    await page.waitForURL("**/onboarding/birthday");
     const userId = await page.evaluate(() => {
       const key = Object.keys(window.localStorage).find((k) => k.startsWith("ally_v2:"));
       return key ? key.slice("ally_v2:".length) : null;
     });
     expect(userId).toBeTruthy();
     expect((await adminClient().auth.admin.getUserById(userId as string)).data.user?.id).toBe(userId);
-
-    await page.getByRole("button", { name: "Mumbai", exact: true }).click();
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: "A woman" }).click();
-    await page.waitForURL("**/onboarding/name");
-    await page.getByLabel("What should I call you?").fill("Kid");
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.waitForURL("**/onboarding/birthday");
 
     const thisYear = new Date().getFullYear();
     await page.getByLabel("Year").selectOption(String(thisYear - 10));
@@ -57,7 +49,7 @@ test.describe("E21 under-18 purge, route guards and account deletion", () => {
     // Unlimited retries: an adult year goes on.
     await page.getByLabel("Year").selectOption(String(thisYear - 25));
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.waitForURL("**/onboarding/questions/disclosure");
+    await page.waitForURL("**/onboarding/location");
     assertHealthyExceptDeletedUserLogout(health);
   });
 

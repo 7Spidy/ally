@@ -92,7 +92,8 @@
   font-size: 15px;
 }
 
-.content ul {
+.content ul,
+.content ol {
   margin: 0 0 18px 20px;
   padding: 0;
   color: #d6d0c7;

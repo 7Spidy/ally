@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAlly } from "@/state/useAlly";
 import { useAuth } from "@/state/useAuth";
@@ -75,6 +76,28 @@ export default function SettingsPage() {
               <path d="M9 6l6 6-6 6" />
             </svg>
           </button>
+        </div>
+
+        <div className={styles.group}>
+          <p className={styles.groupLabel}>{COPY.settings.groupLegal}</p>
+          <Link href="/terms" className={`${styles.row} ${styles.actionRow}`}>
+            <span className={styles.rowLabel}>{COPY.settings.terms}</span>
+            <svg className={styles.chevron} viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </Link>
+          <Link href="/privacy" className={`${styles.row} ${styles.actionRow}`}>
+            <span className={styles.rowLabel}>{COPY.settings.privacyPolicy}</span>
+            <svg className={styles.chevron} viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </Link>
+          <Link href="/safety" className={`${styles.row} ${styles.actionRow}`}>
+            <span className={styles.rowLabel}>{COPY.settings.safety}</span>
+            <svg className={styles.chevron} viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </Link>
         </div>
 
         <p className={`meta ${styles.footer}`}>{COPY.settings.footer}</p>

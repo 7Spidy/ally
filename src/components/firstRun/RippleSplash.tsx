@@ -426,6 +426,10 @@ export function RippleSplash({ onDone }: { onDone: () => void }) {
           </Link>
           <p className={styles.footer}>
             {COPY.splash.footer}{" "}
+            <Link href="/terms" className={styles.privacyLink}>
+              {COPY.splash.terms}
+            </Link>
+            {" · "}
             <Link href="/privacy" className={styles.privacyLink}>
               {COPY.splash.privacy}
             </Link>

@@ -22,18 +22,22 @@ export const COPY = {
     footer: "Ally is an AI. Every character here is fictional.",
     login: "Already have an account? Log in",
     privacy: "Privacy Policy",
+    terms: "Terms",
   },
   consent: {
     heading: "Before we start",
-    body: "Ally asks eleven questions to work out who you'd get on with. Your answers stay on this device until you make an account. You can delete everything at any time.",
-    required: "I agree to the Terms and to Ally using my answers to personalise my companion.",
+    body: "Takes about 2 minutes: a few basics, 7 quick questions, then you pick a face. You can delete everything at any time.",
+    /** Two separate required consents (DPDP: specific, itemised). Rendered as [before, link text, after]. */
+    requiredTerms: ["I'm 18 or older and I agree to the ", "Terms of Use", "."],
+    requiredData: ["Ally can use my answers to match me with a companion and personalise our chats. See the ", "Privacy Policy", "."],
     optional: "Send me product updates by email.",
     disclosure: "Ally is an AI. Every character is fictional and generated. Nobody here is a real person.",
     live: "Your companion's replies are written by an AI model. They remember key things you tell them, so conversations carry over.",
     action: "Continue",
   },
   location: {
-    question: "Where are you?",
+    question: "Which city are you in?",
+    sub: "So they know your time of day and your weather.",
   },
   gender: {
     question: "Who would you rather talk to?",
@@ -42,7 +46,10 @@ export const COPY = {
     hint: "Drag the line, or tap one.",
   },
   name: {
-    question: "What should I call you?",
+    question: "What should your companion call you?",
+    placeholder: "Your first name",
+    helper: "Tap above and type. This is how they'll greet you.",
+    action: "That's me",
     errors: {
       empty: "Tell me what to call you.",
       short: "Use at least 2 letters.",
@@ -60,7 +67,7 @@ export const COPY = {
   },
   birthday: {
     question: "When's your birthday?",
-    sub: "Ally will remember.",
+    sub: "Ally is for adults. They'll remember your birthday too.",
     under18: {
       heading: "Ally is for adults.",
       body: "You need to be 18 or older to use Ally. Check the date you entered.",
@@ -73,10 +80,12 @@ export const COPY = {
   },
   q5: {
     question: "After a rough day, what helps most?",
+    /** The first question uses their name, now that we have it (CUG, Dec 2026). */
+    questionNamed: "{name}, after a rough day, what helps most?",
     options: ["Someone who notices I've gone quiet", "Talking it through until it makes sense", "Being made to laugh about it", "Being told what to do next"],
   },
   q6: {
-    question: "The best conversations feel",
+    question: "The best conversations feel…",
     options: ["Clear, like I finally get it", "Easy, like we could talk about nothing", "Useful, like something got sorted", "Close, like it's just the two of us"],
   },
   q7: {
@@ -84,11 +93,11 @@ export const COPY = {
     options: ["Someone who won't let it go", "Someone who believes in me", "Someone patient", "Someone who makes it fun"],
   },
   q8: {
-    question: "With someone new, I usually",
+    question: "With someone new, I usually…",
     options: ["Open up fast if the vibe is right", "Get straight to the point", "Take my time, trust gets earned", "Listen more than I talk"],
   },
   q9: {
-    question: "I'd like my companion's messages to be",
+    question: "I'd like my companion's messages to be…",
     options: ["Warm, with a little teasing", "Chaotic, with memes and bad jokes", "Thoughtful, with good questions", "Short and to the point"],
   },
   q10: {
@@ -233,6 +242,8 @@ export const COPY = {
     barFairUse: "You have reached today's fair-use limit. It resets at midnight.",
     barLocked: "This Ally is paused on your current plan.",
     deeperBanner: "There is a deeper level with {name}.",
+    aiNotice: "{name} is an AI character, not a real person.",
+    aiNoticeClose: "Dismiss",
     overflowProfile: "Profile",
     overflowSwitch: "Switch companion",
     overflowPins: "Pinned messages",
@@ -387,6 +398,10 @@ export const COPY = {
     notifications: "Notifications",
     privacy: "Privacy and data",
     how: "How Ally works",
+    groupLegal: "Legal",
+    terms: "Terms of Use",
+    privacyPolicy: "Privacy Policy",
+    safety: "Safety",
     footer: "Ally is an AI. Every character here is fictional.",
   },
   notifications: {

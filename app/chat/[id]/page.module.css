@@ -75,3 +75,14 @@
   font-size: 22px;
   line-height: 1;
 }
+
+/* The "this is an AI" reminder (NY, CA companion-chatbot laws). Same pill as the deeper banner, quieter text. */
+.aiNotice {
+  background: transparent;
+}
+.aiNoticeText {
+  flex: 1 1 auto;
+  color: var(--mut);
+  font-size: 14px;
+  padding: 10px 0;
+}

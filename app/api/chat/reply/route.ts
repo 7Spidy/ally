@@ -284,6 +284,7 @@ export async function POST(request: Request) {
       quiet: coolOff || safetyMode,
       seed: userMsg?.id,
       allowEmpty,
+      history: turnCtx.history,
       sanitizeCtx: {
         allowEmpty,
         level,

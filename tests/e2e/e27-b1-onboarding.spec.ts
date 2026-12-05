@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
+  checkConsentBoxes,
   FIXED_NOW,
   STATE_KEY,
   setClock,
@@ -114,8 +115,11 @@ test.describe("E27 B1: five cores and onboarding motion", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Get started" }).click();
     await page.waitForURL("**/onboarding/consent");
-    await page.getByRole("checkbox").first().check();
+    await checkConsentBoxes(page);
     await page.getByRole("button", { name: "Continue" }).click();
+    await page.waitForURL("**/onboarding/birthday");
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.waitForURL("**/onboarding/location");
     await page.getByRole("button", { name: "Mumbai", exact: true }).click();
     await page.getByRole("button", { name: "Continue" }).click();
     await page.waitForURL("**/onboarding/gender");
@@ -191,8 +195,8 @@ test.describe("E27 B1: five cores and onboarding motion", () => {
     await expect(page.getByRole("radio")).toHaveCount(2);
     await expect(page.getByRole("radio", { name: TIEBREAK_MONEY })).toBeVisible();
     await expect(page.getByRole("radio", { name: TIEBREAK_PSYCH })).toBeVisible();
-    // Not one of the Q5-Q11 pips.
-    await expect(page.locator('[class*="rule"]')).toHaveCount(0);
+    // The tiebreak sits at the end of the "What you're like" part of the progress bar.
+    await expect(page.locator('[class*="rule"]')).toHaveCount(1);
     await screenshotScreen(page, "e27-03-tiebreak");
 
     await page.getByRole("radio", { name: TIEBREAK_PSYCH }).click();
