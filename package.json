@@ -18,6 +18,7 @@
     "llm:diagnose": "node scripts/run-ts.mjs scripts/llm-diagnose.ts",
     "eval:persona": "node scripts/eval-persona.mjs",
     "eval:ira": "node scripts/eval-persona.mjs --persona F01",
+    "eval:human": "node scripts/eval-human.mjs",
     "assets:first-run": "node scripts/build-first-run-assets.mjs",
     "android:sync": "cap sync android",
     "android:open": "cap open android",
