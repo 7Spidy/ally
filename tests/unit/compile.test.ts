@@ -33,7 +33,7 @@ function ctx(level: number, over: Partial<CompileCtx> = {}): CompileCtx {
 
 const REACTION_LINE = "Reaction: you have not reacted";
 const EMOJI_LINE = "Emoji: your last two replies had none";
-const EMOJI_HEAVY_LINE = "Emoji: your last two replies both had emoji";
+const EMOJI_HEAVY_LINE = "Emoji: your last reply had emoji";
 const DRY_HISTORY: CompileTurn[] = [
   { id: 1, who: "me", text: "hello" },
   { id: 2, who: "them", text: "hey you" },
@@ -123,13 +123,13 @@ describe("emoji ceiling", () => {
     expect(c.volatile).not.toContain(EMOJI_LINE);
     expect(c.volatile).not.toContain(EMOJI_HEAVY_LINE);
   });
-  it("asks for a break, in volatile only, when the last two replies both had emoji", () => {
+  it("asks for a break, in volatile only, after a reply with emoji", () => {
     const c = compile(ctx(3, { history: HEAVY }));
     expect(c.volatile).toContain(EMOJI_HEAVY_LINE);
     expect(c.system).not.toContain(EMOJI_HEAVY_LINE);
   });
-  it("is absent when only one recent reply had an emoji, and in opener mode", () => {
-    const one = DRY_HISTORY.map((t) => (t.id === 4 ? { ...t, text: "good, you? 😊" } : t));
+  it("is absent when the last reply had none, and in opener mode", () => {
+    const one = DRY_HISTORY.map((t) => (t.id === 2 ? { ...t, text: "hey you 😊" } : t));
     expect(compile(ctx(3, { history: one })).volatile).not.toContain(EMOJI_HEAVY_LINE);
     expect(compile(ctx(3, { mode: "opener", history: HEAVY })).volatile).not.toContain(EMOJI_HEAVY_LINE);
   });

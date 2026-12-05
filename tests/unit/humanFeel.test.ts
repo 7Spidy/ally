@@ -25,7 +25,7 @@ describe("(g) repeated scene from her own life", () => {
 
 describe("(h) meta remarks on a short message", () => {
   it("catches the quips seen in live tests", () => {
-    for (const s of ["hmm is not a word", "ok is doing a lot of work there", "very committal of you", "one-word answers again"]) expect(META_QUIP.test(s), s).toBe(true);
+    for (const s of ["hmm is not a word", "ok is doing a lot of work there", "nm is doing a lot of quiet work there", "i'm going to read that as a yes", "i'll take that as deep agreement", "very committal of you", "one-word answers again"]) expect(META_QUIP.test(s), s).toBe(true);
     expect(lintReply(reply("'ok' is doing so much work"), "ok")).toContain("h");
   });
   it("leaves ordinary replies alone", () => {
@@ -67,13 +67,13 @@ describe("hardMoment", () => {
 });
 
 describe("emojiHeavy", () => {
-  it("is true only when the last two replies both carried an emoji", () => {
-    expect(emojiHeavy([t(1, "them", "hey 😊"), t(2, "me", "hi"), t(3, "them", "lol 😄"), t(4, "them", "anyway")])).toBe(true);
-    expect(emojiHeavy([t(1, "them", "hey"), t(2, "me", "hi"), t(3, "them", "lol 😄")])).toBe(false);
+  it("is true when the last reply carried an emoji", () => {
+    expect(emojiHeavy([t(1, "them", "hey"), t(2, "me", "hi"), t(3, "them", "lol 😄"), t(4, "them", "anyway")])).toBe(true);
+    expect(emojiHeavy([t(1, "them", "hey 😊"), t(2, "me", "hi"), t(3, "them", "lol")])).toBe(false);
     expect(emojiHeavy([])).toBe(false);
   });
   it("stops at a safety reply", () => {
-    expect(emojiHeavy([t(1, "them", "hey 😊"), t(2, "me", "hi"), t(3, "them", "i'm here 🙂", true), t(4, "me", "ok"), t(5, "them", "good 😄")])).toBe(false);
+    expect(emojiHeavy([t(1, "them", "hey 😊"), t(2, "me", "hi"), t(3, "them", "i'm here 🙂", true)])).toBe(false);
   });
 });
 

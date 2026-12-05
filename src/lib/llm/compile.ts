@@ -269,13 +269,13 @@ function modifiers(ctx: CompileCtx): string {
   if (ctx.safetyMode) m.push("Safety mode: no flirting or romance today.");
   if (ctx.lowEffort)
     m.push(
-      'The user has sent five one-word replies: stay short, but lead. Tell one small, finished story from your day (a start and an end, two lines at most) or offer a playful either-or. Never ask them for "one real thing" and never remark on their short replies.'
+      'The user has sent five one-word replies: stay short, but lead. Tell one small, finished story from your day that is not in ALREADY SAID (a start and an end, two lines at most) or offer a playful either-or. Never ask them for "one real thing" and never remark on their short replies.'
     );
   if (ctx.mode !== "opener" && hardMoment(ctx.history)) {
     m.push("They are dealing with something hard right now. No detail from your own day, surroundings or plans in this reply. Stay with them.");
   }
   if (ctx.mode !== "opener" && !ctx.followUp && emojiHeavy(ctx.history)) {
-    m.push("Emoji: your last two replies both had emoji. Leave them out of this one.");
+    m.push("Emoji: your last reply had emoji. Leave them out of this one.");
   }
   if (ctx.mode !== "opener" && !ctx.coolOff && !ctx.safetyMode) {
     const cadence = effectCadence(ctx.history);

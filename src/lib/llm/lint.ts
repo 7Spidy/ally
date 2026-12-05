@@ -38,7 +38,7 @@ export function repeatedScene(texts: string[], herRecent: string[], userText: st
 }
 
 /** Remarks on the user's short or vague message. */
-export const META_QUIP = /\b(is not a (real )?(word|thing|answer|reply|sentence|day report)|isn['’]t a (real )?(word|answer|reply)|(is|was) doing (a lot of|so much|all the|the heavy) (work|lifting|heavy lifting)|very committal|one[- ]word (answer|reply|replies|answers))\b/i;
+export const META_QUIP = /\b(is not a (real )?(word|thing|answer|reply|sentence|day report)|isn['’]t a (real )?(word|answer|reply)|(is|was) doing (a lot of|so much|all the|the heavy) (\w+ )?(work|lifting|heavy lifting)|read (that|this) as a (yes|no)\b|take (that|this) as (deep |strong |total )?(agreement|a yes)|very committal|one[- ]word (answer|reply|replies|answers))\b/i;
 
 const DURATION = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|a few|several)\s+(?:hours?|days?|weeks?|months?|years?)\b|\bfor years\b/gi;
 const MEDICINE = /\b(doxy\w*|paracetamol|crocin|dolo|calpol|ibuprofen|combiflam|antibiotics?|amoxicillin|azithro\w*|cetirizine|metformin|insulin|steroids?)\b/gi;
