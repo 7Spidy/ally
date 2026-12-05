@@ -7,7 +7,7 @@
 
 import type { LiveOut } from "@/lib/llm/contract";
 
-export type LintRule = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i";
+export type LintRule = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j";
 
 export interface LintOpts {
   /** The previous companion reply (its bubbles joined with newlines). Undefined skips rule e. */
@@ -42,6 +42,16 @@ export const META_QUIP = /\b(is not a (real )?(word|thing|answer|reply|sentence|
 
 const DURATION = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|a few|several)\s+(?:hours?|days?|weeks?|months?|years?)\b|\bfor years\b/gi;
 const MEDICINE = /\b(doxy\w*|paracetamol|crocin|dolo|calpol|ibuprofen|combiflam|antibiotics?|amoxicillin|azithro\w*|cetirizine|metformin|insulin|steroids?)\b/gi;
+
+const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+
+/** Sentences (20+ characters) of this reply that her previous reply already said, word for word: re-asked questions and recycled openings. */
+export function echoesPrevious(texts: string[], prevReply: string): string[] {
+  const prev = norm(prevReply);
+  if (!prev) return [];
+  const sentences = texts.flatMap((t) => t.split(/(?<=[.?!…])\s+|\n/)).map(norm);
+  return sentences.filter((s) => s.length >= 20 && prev.includes(s));
+}
 
 /** Durations and medicines in the reply that the user never said. */
 export function inventedSpecifics(texts: string[], userText: string): string[] {
@@ -99,6 +109,7 @@ export function lintReply(out: Pick<LiveOut, "bubbles">, userText: string, opts:
   if (opts.herRecent?.length && repeatedScene(texts, opts.herRecent, userAll).length) hits.push("g");
   if (META_QUIP.test(reply)) hits.push("h");
   if (inventedSpecifics(texts, userAll).length) hits.push("i");
+  if (opts.prevReply && echoesPrevious(texts, opts.prevReply).length) hits.push("j");
   return hits;
 }
 
@@ -111,6 +122,7 @@ const INSTRUCTION: Record<LintRule, string> = {
   f: "You asked more than one question in a single reply. Keep the most specific one and turn the rest into statements.",
   g: "You brought back a detail or scene from your own life that you already used recently. Drop it: bring something new from YOUR DAY, or leave your own day out of this reply.",
   h: "You commented on how short or vague the user's message was. Don't. Answer what they said, or lead with something of your own.",
+  j: "You repeated a line or question from your previous reply word for word. Say something new; if they skipped your question, let it go.",
   i: "You stated a medicine, number or length of time the user never told you. Take it out; if it matters, ask them.",
 };
 

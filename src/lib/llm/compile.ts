@@ -237,11 +237,11 @@ function alreadySaid(ctx: CompileCtx): string {
 const HARD_RE =
   /\b(sick|fever|hospital|vet|doctor|surgery|died|dead|death|passed away|funeral|accident|injured|hurt|pain|crying|cried|anxious|anxiety|panic|scared|worried|stressed|depressed|lonely|alone|breakup|broke up|dumped|fired|laid off|lost my|fight|fought|ladai|jhagda|rona|dukh|pareshan|tension|bimaar|beemar)\b/i;
 
-/** True when one of the user's last two messages is about something hard. */
+/** True when one of the user's last four messages is about something hard (a sick dog stays hard a few turns later). */
 export function hardMoment(history: CompileTurn[]): boolean {
   return history
     .filter((t) => t.who === "me")
-    .slice(-2)
+    .slice(-4)
     .some((t) => HARD_RE.test(t.text));
 }
 
@@ -272,7 +272,7 @@ function modifiers(ctx: CompileCtx): string {
       'The user has sent five one-word replies: stay short, but lead. Tell one small, finished story from your day that is not in ALREADY SAID (a start and an end, two lines at most) or offer a playful either-or. Never ask them for "one real thing" and never remark on their short replies.'
     );
   if (ctx.mode !== "opener" && hardMoment(ctx.history)) {
-    m.push("They are dealing with something hard right now. No detail from your own day, surroundings or plans in this reply. Stay with them.");
+    m.push("They are dealing with something hard right now. No detail from your own day, surroundings or plans in this reply, and never match their situation with yours (\"me too\", \"i'm on the floor too\"). Stay with them.");
   }
   if (ctx.mode !== "opener" && !ctx.followUp && emojiHeavy(ctx.history)) {
     m.push("Emoji: your last reply had emoji. Leave them out of this one.");

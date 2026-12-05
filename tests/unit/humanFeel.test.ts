@@ -62,7 +62,8 @@ describe("hardMoment", () => {
   });
   it("is false for ordinary chat and for older messages", () => {
     expect(hardMoment([t(1, "me", "ill think about it")])).toBe(false);
-    expect(hardMoment([t(1, "me", "i got fired"), t(2, "me", "anyway"), t(3, "me", "lunch was good")])).toBe(false);
+    expect(hardMoment([t(1, "me", "i got fired"), t(2, "me", "anyway"), t(3, "me", "lunch was good"), t(4, "me", "ok"), t(5, "me", "nm")])).toBe(false);
+    expect(hardMoment([t(1, "me", "i got fired"), t(2, "me", "anyway"), t(3, "me", "lunch was good")])).toBe(true);
   });
 });
 
@@ -99,5 +100,16 @@ describe("compile: already said and hard moments", () => {
     expect(hard.length).toBeGreaterThan(soft.length);
     expect(hard).toContain("They are dealing with something hard right now.");
     expect(soft).not.toContain("dealing with something hard");
+  });
+});
+
+describe("(j) echoes of her previous reply", () => {
+  const prev = "arre, bruno. tick fever is nasty but it's treatable, and dogs come out of it.\nwhat does he do that nobody taught him?";
+  it("flags a re-asked question or recycled opening", () => {
+    expect(lintReply(reply("what does he do that nobody taught him?"), "he's sleeping", { prevReply: prev })).toContain("j");
+    expect(lintReply(reply("arre, bruno. tick fever is nasty but it's treatable", "the vet sounds good"), "vet said 5 days", { prevReply: prev })).toContain("j");
+  });
+  it("leaves short shared bits and new lines alone", () => {
+    expect(lintReply(reply("arre, bruno.", "did he eat anything today?"), "vet visit done", { prevReply: prev })).not.toContain("j");
   });
 });
