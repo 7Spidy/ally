@@ -1,6 +1,5 @@
 "use client";
 
-import { AiTag } from "@/components/AiTag";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -368,7 +367,6 @@ const DeckCard = ({
           onLoad={() => setLoaded(true)}
           draggable={false}
         />
-        <AiTag />
       </div>
       <div className={styles.info}>
         <p className={styles.pname}>

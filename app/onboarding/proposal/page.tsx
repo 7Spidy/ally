@@ -1,6 +1,5 @@
 "use client";
 
-import { AiTag } from "@/components/AiTag";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -90,7 +89,6 @@ function ProposalScreen() {
           {/* Still frame shows first; the video crossfades in once it can play. */}
           <Image src={"/" + template.portrait} alt="" fill sizes="390px" className={`${styles.media} ${fellBack ? styles.kb : ""}`} style={{ objectFit: "cover" }} priority />
           <video ref={videoRef} playsInline className={`${styles.media} ${playing ? styles.playing : ""}`} />
-          <AiTag />
           <button
             type="button"
             className="icon-btn"

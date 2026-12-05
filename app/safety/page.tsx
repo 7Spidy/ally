@@ -35,7 +35,7 @@ export default function SafetyPage() {
 
         <article className={styles.content}>
           <h2>1. Ally is an AI</h2>
-          <p>Every companion is a fictional character played by an AI. Nobody in Ally is a real person. We say so before you start, when you open a chat after time away, and at least every 3 hours of continued chatting. If you ask a companion whether it is real, it tells you plainly that it is an AI.</p>
+          <p>Every companion is a fictional character played by an AI. Nobody in Ally is a real person. We say so in these Terms and in how companions answer. If you ask a companion whether it is real, it tells you plainly that it is an AI.</p>
 
           <h2>2. Self-harm and suicidal thoughts</h2>
           <ul>

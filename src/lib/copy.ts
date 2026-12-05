@@ -242,8 +242,6 @@ export const COPY = {
     barFairUse: "You have reached today's fair-use limit. It resets at midnight.",
     barLocked: "This Ally is paused on your current plan.",
     deeperBanner: "There is a deeper level with {name}.",
-    aiNotice: "{name} is an AI character, not a real person.",
-    aiNoticeClose: "Dismiss",
     overflowProfile: "Profile",
     overflowSwitch: "Switch companion",
     overflowPins: "Pinned messages",

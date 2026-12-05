@@ -1,6 +1,5 @@
 "use client";
 
-import { useAiNotice } from "@/components/chat/useAiNotice";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAlly } from "@/state/useAlly";
@@ -139,7 +138,6 @@ function ChatContent() {
   // Plans: the one-time "deeper level" banner, decided when the chat is opened.
   const [deeperBanner, setDeeperBanner] = useState(false);
   // The "this is an AI" reminder: on opening a chat 3 hours after the last one, then every 3 hours.
-  const [aiNotice, dismissAiNotice] = useAiNotice();
   // B3: the message menu, the reply and edit being written.
   const [actionsFor, setActionsFor] = useState<Message | null>(null);
   const [replyTo, setReplyTo] = useState<{ id: number } | null>(null);
@@ -764,14 +762,6 @@ function ChatContent() {
       {levelBadge && persona && <LevelBadge name={persona.levels[Math.min(5, Math.max(0, (companion.trustLevel ?? 1) - 1))].name} level={companion.trustLevel ?? 1} />}
       {/* The badge goes first; a due context card waits until it has gone. */}
       {ctxCard && !levelBadge && <ContextCard title={ctxCard.title} line={ctxCard.line} onGone={() => setCtxCard(null)} />}
-      {aiNotice && (
-        <div className={`${styles.deeper} ${styles.aiNotice}`} role="note" data-testid="ai-notice">
-          <span className={styles.aiNoticeText}>{fill(COPY.chat.aiNotice, { name: firstName })}</span>
-          <button type="button" className={styles.deeperClose} aria-label={COPY.chat.aiNoticeClose} onClick={dismissAiNotice}>
-            ×
-          </button>
-        </div>
-      )}
       {deeperBanner && (
         <div className={styles.deeper} role="status" data-testid="deeper-banner">
           <button type="button" className={styles.deeperLink} onClick={() => router.push("/plans?from=deep")}>

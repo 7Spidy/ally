@@ -33,8 +33,8 @@ export default function TermsPage() {
           <h2>2. Ally is an AI, not a person</h2>
           <ul>
           <li>Every companion in Ally is a <strong>fictional character played by an artificial intelligence</strong>. No human writes their messages, and nobody in Ally is a real person.</li>
-          <li>Companion images, video and voice are <strong>synthetically generated</strong>. We label them as AI-generated in the app and, where technically feasible, embed provenance metadata. You must not remove those labels or metadata.</li>
-          <li>We remind you that you are talking to an AI when you start a chat and <strong>at least every 3 hours</strong> of continued use.</li>
+          <li>Companion images, video and voice are <strong>synthetically generated</strong>. You must not strip or alter any provenance metadata they carry.</li>
+          <li>Every companion is an AI character. If you ask whether a companion is real, it tells you plainly that it is an AI.</li>
           <li>A companion can be wrong, can misremember, and can say things that are inaccurate. Do not rely on anything a companion says as fact.</li>
           </ul>
           <h2>3. Not a substitute for professional help</h2>
