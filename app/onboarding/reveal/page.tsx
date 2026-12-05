@@ -1,5 +1,6 @@
 "use client";
 
+import { AiTag } from "@/components/AiTag";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -126,6 +127,7 @@ function RevealScreen() {
       <div className={styles.media} aria-hidden="true">
         <Image src={"/" + template.reveal} alt="" fill sizes="390px" className={styles.still} style={{ objectFit: "cover" }} priority />
         <video ref={videoRef} playsInline className={`${styles.video} ${playing ? styles.playing : ""}`} onEnded={() => void leave()} />
+        <AiTag style={{ top: "calc(30px + var(--safe-t))", left: 16 }} />
       </div>
       <div className={styles.scrim} />
       <button

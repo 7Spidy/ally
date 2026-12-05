@@ -8,10 +8,10 @@
 
 export const ORDER = [
   "consent",
+  "birthday",
   "location",
   "gender",
   "name",
-  "birthday",
   "questions/disclosure",
   "questions/warmth",
   "questions/push",
@@ -78,4 +78,24 @@ export function backTargetFor(step: Step, tiebreakWon = false): string | null {
   if (idx <= 0) return null;
   if (step === "matching" && !tiebreakWon) return STEP_TO_PATH["questions/interests"];
   return STEP_TO_PATH[ORDER[idx - 1]];
+}
+
+/**
+ * The three-part progress bar shown across onboarding (CUG, Dec 2026): about you, what you're like, meet them.
+ * Consent and reveal show no bar. The tiebreak fills the second part like the last question.
+ */
+export const STAGES: Step[][] = [
+  ["birthday", "location", "gender", "name"],
+  [...QUESTION_STEPS, "questions/tiebreak"],
+  ["matching", "deck", "choosing", "proposal"],
+];
+export const STAGE_LABELS = ["About you", "What you're like", "Meet them"] as const;
+
+/** Fill (0 to 1) of each of the three parts at this step, or null when the step shows no bar. */
+export function stageFill(step: Step): number[] | null {
+  const s = STAGES.findIndex((list) => list.includes(step));
+  if (s < 0) return null;
+  const list = s === 1 ? QUESTION_STEPS : STAGES[s];
+  const i = step === "questions/tiebreak" ? list.length - 1 : list.indexOf(step);
+  return STAGES.map((_, k) => (k < s ? 1 : k > s ? 0 : (i + 1) / list.length));
 }

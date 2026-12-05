@@ -1,5 +1,6 @@
 "use client";
 
+import { AiTag } from "@/components/AiTag";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import type { Persona } from "@/personas/persona";
@@ -98,6 +99,7 @@ function ProfileContent() {
           playsInline
           preload="metadata"
         />
+        <AiTag style={{ top: "calc(64px + var(--safe-t))" }} />
         {reduced && (
           <button
             type="button"

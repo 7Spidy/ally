@@ -12,17 +12,27 @@
 
 .rule {
   position: absolute;
-  top: var(--safe-t);
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--line);
+  top: calc(var(--safe-t) + 10px);
+  left: 24px;
+  right: 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
   z-index: 4;
+  pointer-events: none;
+}
+
+.part {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
 }
 
 .rule i {
   display: block;
-  height: 1px;
+  height: 100%;
   background: var(--fg);
   width: 0;
   transition: width 240ms var(--ease);

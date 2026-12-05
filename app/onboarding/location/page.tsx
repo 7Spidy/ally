@@ -44,13 +44,14 @@ export default function LocationPage() {
       }
     }
     dispatch({ type: "SET_LOCATION", cityRaw: raw, region });
-    router.push("/onboarding/gender");
+    router.replace("/onboarding/gender");
   }
 
   return (
     <>
       <div className="stack">
         <h1 className="q">{COPY.location.question}</h1>
+        <p className="sub">{COPY.location.sub}</p>
         <input
           ref={inputRef}
           className={styles.field}

@@ -109,7 +109,7 @@ function MatchingScreen() {
           <h1 className="q">{fill(COPY.matching.resolve, { name: state.flow.displayName })}</h1>
           <p className="sub">{COPY.matching.sub}</p>
           <div className="actions">
-            <button type="button" className="btn primary" onClick={() => router.push("/onboarding/deck")}>
+            <button type="button" className="btn primary" onClick={() => router.replace("/onboarding/deck")}>
               {COPY.matching.action}
             </button>
           </div>

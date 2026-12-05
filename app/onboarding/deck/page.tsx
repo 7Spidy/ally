@@ -1,5 +1,6 @@
 "use client";
 
+import { AiTag } from "@/components/AiTag";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -161,7 +162,7 @@ function DeckScreen() {
       // A full single pass through the pool auto-advances to `choosing`;
       // short of that, the `Done` button (visible from the 4th card) lets
       // the user stop early.
-      if (flow.deckIndex + 1 >= N) router.push("/onboarding/choosing");
+      if (flow.deckIndex + 1 >= N) router.replace("/onboarding/choosing");
     },
     [flow, topId, dispatch, N, router]
   );
@@ -310,7 +311,7 @@ function DeckScreen() {
           className="btn primary"
           hidden={flow.deckHistory.length < Math.min(4, N)}
           disabled={tutorial}
-          onClick={() => router.push("/onboarding/choosing")}
+          onClick={() => router.replace("/onboarding/choosing")}
         >
           {COPY.deck.done}
         </button>
@@ -367,6 +368,7 @@ const DeckCard = ({
           onLoad={() => setLoaded(true)}
           draggable={false}
         />
+        <AiTag />
       </div>
       <div className={styles.info}>
         <p className={styles.pname}>

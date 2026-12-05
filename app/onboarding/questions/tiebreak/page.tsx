@@ -60,7 +60,7 @@ export default function TiebreakPage() {
     }
     dispatch({ type: "SET_ANSWER", key: "tb", value: winner });
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => router.push("/onboarding/matching"), ADVANCE_MS);
+    timer.current = setTimeout(() => router.replace("/onboarding/matching"), ADVANCE_MS);
   }
 
   return (

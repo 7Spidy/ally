@@ -63,7 +63,7 @@ function InterestsScreen() {
     dispatch({ type: "SET_ANSWER", key: "q11", value: picks });
     // A close call between the top two cores goes to the tiebreak screen first.
     const tiebreak = needsTiebreak(computeCore(state.flow.answers).ranked, state.flow.answers);
-    router.push(tiebreak ? "/onboarding/questions/tiebreak" : "/onboarding/matching");
+    router.replace(tiebreak ? "/onboarding/questions/tiebreak" : "/onboarding/matching");
   }
 
   return (
