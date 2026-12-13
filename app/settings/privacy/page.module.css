@@ -99,3 +99,11 @@
 .row:active .chevron {
   transform: translateX(2px);
 }
+
+/* Landscape phone: a centred column, so rows and lines don't stretch across the whole screen. */
+@media (orientation: landscape) and (max-height: 599px) {
+  .page {
+    padding-left: max(0px, calc((100% - 640px) / 2));
+    padding-right: max(0px, calc((100% - 640px) / 2));
+  }
+}

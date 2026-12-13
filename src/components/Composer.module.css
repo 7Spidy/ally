@@ -134,3 +134,16 @@
   font-weight: 500;
   text-align: center;
 }
+
+/* Landscape phone: lined up with the message column, and slimmer, so more of the chat stays visible. */
+@media (orientation: landscape) and (max-height: 599px) {
+  .wrap {
+    padding-top: 8px;
+    padding-bottom: calc(8px + var(--safe-b));
+    padding-left: max(16px, calc((100% - 720px) / 2));
+    padding-right: max(16px, calc((100% - 720px) / 2));
+  }
+  .bar {
+    padding-bottom: 6px;
+  }
+}

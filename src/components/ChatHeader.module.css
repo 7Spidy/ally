@@ -50,3 +50,11 @@
   font: 600 15.5px/1 var(--sans);
   letter-spacing: 0.06em;
 }
+
+/* Landscape phone: a slimmer header leaves more height for the conversation. */
+@media (orientation: landscape) and (max-height: 599px) {
+  .header {
+    padding-top: calc(4px + var(--safe-t));
+    padding-bottom: 4px;
+  }
+}

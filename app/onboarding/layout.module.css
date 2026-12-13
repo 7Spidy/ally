@@ -38,6 +38,15 @@
   transition: width 240ms var(--ease);
 }
 
+/* Landscape phone: a centred reading column, and less room above the question. */
+@media (orientation: landscape) and (max-height: 599px) {
+  .screen {
+    padding-top: calc(60px + var(--safe-t));
+    padding-left: max(24px, calc((100% - 600px) / 2));
+    padding-right: max(24px, calc((100% - 600px) / 2));
+  }
+}
+
 html[data-rm="1"] .rule i {
   transition: none;
 }

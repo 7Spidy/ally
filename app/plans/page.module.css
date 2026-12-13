@@ -226,3 +226,39 @@
     transition: none;
   }
 }
+
+/* Landscape phone: a centred column, a shorter header, and the buy button beside the fine print
+   (not above it), so the plan list keeps most of the height. */
+@media (orientation: landscape) and (max-height: 599px) {
+  .page {
+    padding-left: max(0px, calc((100% - 720px) / 2));
+    padding-right: max(0px, calc((100% - 720px) / 2));
+  }
+  .header {
+    min-height: 0;
+    padding-top: calc(4px + var(--safe-t));
+  }
+  .h1 {
+    font-size: 30px;
+  }
+  .footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: center;
+    padding-top: 10px;
+    padding-bottom: calc(10px + var(--safe-b));
+  }
+  .footer > :not(:first-child) {
+    grid-column: 2;
+  }
+  .footer > :first-child {
+    grid-row: 1 / span 3;
+  }
+  .fine,
+  .error {
+    margin: 0;
+    text-align: left;
+    font-size: 13.5px;
+  }
+}

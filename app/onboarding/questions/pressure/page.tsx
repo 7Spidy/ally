@@ -8,6 +8,7 @@ import { COPY } from "@/lib/copy";
 import { QuestionDial } from "../../_components/QuestionDial";
 import { invalidationFor } from "../../_lib/invalidate";
 import { useOnboardingToast } from "../../_lib/Toast";
+import styles from "./page.module.css";
 
 // COPY.q10.stops is in PRESSURES order (money, health, head, alone, notgood, change).
 export default function PressurePage() {
@@ -35,17 +36,17 @@ export default function PressurePage() {
   }
 
   return (
-    <>
-      <div className="stack">
+    <div className={styles.layout}>
+      <div className={`stack ${styles.top}`}>
         <h1 className="q">{COPY.q10.question}</h1>
         {isRound2 && <p className="sub">{COPY.round2.subLine}</p>}
         <QuestionDial labels={COPY.q10.stops} index={index} onChange={setIndex} ariaLabel={COPY.q10.question} />
       </div>
-      <div className="actions">
+      <div className={`actions ${styles.actions}`}>
         <button type="button" className="btn primary" disabled={value == null} onClick={onContinue}>
           {COPY.consent.action}
         </button>
       </div>
-    </>
+    </div>
   );
 }

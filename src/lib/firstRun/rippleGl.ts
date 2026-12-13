@@ -6,6 +6,8 @@
  * displaced, and the transition dips the outgoing face fully into a colour
  * wash before the incoming one appears, so two faces never overlap. The
  * ripple rings are light only (glint over the wash), never distortion.
+ * On a wide screen (a phone in landscape) the crop centres higher, on the
+ * eyes, since only a thin band of the portrait fits.
  */
 
 export const VERT = `attribute vec2 p;varying vec2 vUv;void main(){vUv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}`;
@@ -18,7 +20,7 @@ const vec2 IMG = vec2(540.,960.);
 vec2 coverBox(vec2 uv, vec2 b0, vec2 b1, float z){
   vec2 bs = (b1-b0)*uRes; float ca = bs.x/max(bs.y,1.), ia = IMG.x/IMG.y;
   vec2 s = ca>ia ? vec2(1., ia/ca) : vec2(ca/ia, 1.);
-  vec2 f = vec2(.5,.33);
+  vec2 f = vec2(.5, ca > 1. ? .2 : .33);
   vec2 l = (uv-b0)/(b1-b0); l = (l-f)/z+f;
   return (1.-s)*f + l*s;
 }

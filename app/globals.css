@@ -25,6 +25,8 @@
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
 }
 
 * {
@@ -86,7 +88,9 @@ html[data-rm="1"] *::after {
   background: var(--surf);
   isolation: isolate;
 }
-@media (min-width: 500px) {
+/* The framed "phone" only on a screen tall enough to hold it (desktop, tablet).
+   A phone turned to landscape is wide but short: it keeps the full screen. */
+@media (min-width: 500px) and (min-height: 600px) {
   body {
     display: grid;
     place-items: center;
@@ -97,6 +101,17 @@ html[data-rm="1"] *::after {
     border-radius: 44px;
     border: 1px solid var(--line);
     box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.8);
+  }
+}
+
+/* ---- landscape phone ----
+   Every rule for a phone held sideways uses this same query:
+   (orientation: landscape) and (max-height: 599px). The notch or the
+   navigation bar can sit on either side, so the app keeps clear of both. */
+@media (orientation: landscape) and (max-height: 599px) {
+  #app {
+    padding-left: var(--safe-l);
+    padding-right: var(--safe-r);
   }
 }
 
@@ -330,4 +345,14 @@ p {
   animation: sheetUp 240ms var(--ease) both;
   max-width: 390px;
   margin: 0 auto;
+  max-height: calc(100dvh - 16px - var(--safe-t));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (orientation: landscape) and (max-height: 599px) {
+  .sheetPanel {
+    max-width: 520px;
+    padding-top: 20px;
+    padding-bottom: calc(20px + var(--safe-b));
+  }
 }

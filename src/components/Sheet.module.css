@@ -19,6 +19,18 @@
   animation: sheetUp 240ms var(--ease) both;
   max-width: 390px;
   margin: 0 auto;
+  /* A sheet never grows past the screen: in landscape it scrolls inside itself. */
+  max-height: calc(100dvh - 16px - var(--safe-t));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (orientation: landscape) and (max-height: 599px) {
+  .panel {
+    max-width: 520px;
+    padding-top: 20px;
+    padding-bottom: calc(20px + var(--safe-b));
+  }
 }
 
 @keyframes fadeIn {
