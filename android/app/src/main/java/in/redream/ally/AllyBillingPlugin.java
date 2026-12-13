@@ -106,8 +106,9 @@ public class AllyBillingPlugin extends Plugin implements PurchasesUpdatedListene
                 .setProductList(products)
                 .build();
 
-        billingClient.queryProductDetailsAsync(params, (billingResult, detailsList) -> {
-            if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK && detailsList != null) {
+        billingClient.queryProductDetailsAsync(params, (billingResult, queryProductDetailsResult) -> {
+            if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK && queryProductDetailsResult != null) {
+                List<ProductDetails> detailsList = queryProductDetailsResult.getProductDetailsList();
                 for (ProductDetails details : detailsList) {
                     productCache.put(details.getProductId(), details);
                 }
