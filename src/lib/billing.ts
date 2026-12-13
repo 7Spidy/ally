@@ -24,12 +24,34 @@ export interface AllyBillingBridge {
 
 export type PurchaseResult = { status: "success" } | { status: "cancelled" } | { status: "error"; message?: string };
 
+interface CapacitorAllyBillingPlugin {
+  launch?: (opts: { productId: string; basePlanId: string }) => Promise<void> | void;
+  restore?: () => Promise<void> | void;
+  getPrices?: () => Promise<Record<string, string>>;
+}
+
 declare global {
   interface Window {
     AllyBilling?: AllyBillingBridge;
     onAllyPurchaseResult?: (result: PurchaseResult) => void;
-    Capacitor?: { isNativePlatform?: () => boolean };
+    __allyVerifyPlayPurchase?: (purchaseToken: string, productId: string) => Promise<void>;
+    Capacitor?: {
+      isNativePlatform?: () => boolean;
+      Plugins?: { AllyBilling?: CapacitorAllyBillingPlugin };
+    };
   }
+}
+
+function getBillingBridge(): AllyBillingBridge | undefined {
+  if (typeof window === "undefined") return undefined;
+  if (window.AllyBilling) return window.AllyBilling;
+  const plugin = window.Capacitor?.Plugins?.AllyBilling;
+  if (!plugin) return undefined;
+  return {
+    launch: plugin.launch ? (productId, basePlanId) => void plugin.launch!({ productId, basePlanId }) : undefined,
+    restore: plugin.restore ? () => plugin.restore!() : undefined,
+    getPrices: plugin.getPrices ? () => plugin.getPrices!() : undefined,
+  };
 }
 
 export type SubscriptionOutcome =
@@ -58,18 +80,17 @@ export function isNativeApp(): boolean {
 /** True when the plans screen should send people to the Play Store instead of a purchase sheet. */
 export function isWebPurchaseFlow(): boolean {
   if (typeof window === "undefined") return false;
-  return !window.AllyBilling?.launch && !isNativeApp();
+  return !getBillingBridge()?.launch && !isNativeApp();
 }
 
 /** Starts a subscription for a tier. See the three branches below. */
 export function startSubscription(tierId: PlanId): SubscriptionOutcome {
   const { productId, basePlanId } = tierProduct(tierId);
+  const bridge = getBillingBridge();
 
   // 1. The Android app with Play Billing wired in.
-  if (typeof window !== "undefined" && window.AllyBilling?.launch) {
-    // TODO(Babu): Android Play Billing integration. launch() should open launchBillingFlow for
-    // this productId and basePlanId, then report the outcome through window.onAllyPurchaseResult.
-    window.AllyBilling.launch(productId, basePlanId);
+  if (bridge?.launch) {
+    bridge.launch(productId, basePlanId);
     return "launched";
   }
 
@@ -80,7 +101,6 @@ export function startSubscription(tierId: PlanId): SubscriptionOutcome {
   }
 
   // 3. The Android app before the billing bridge exists.
-  // TODO(Babu): Android Play Billing integration. Until AllyBilling.launch is provided there is no purchase to start.
   return "unavailable";
 }
 
@@ -89,10 +109,10 @@ export function startSubscription(tierId: PlanId): SubscriptionOutcome {
  * or, with no bridge, simply re-reads the server state, which is the source of truth anyway.
  */
 export async function restorePurchases(refetchState: () => Promise<void>): Promise<void> {
-  const restore = typeof window !== "undefined" ? window.AllyBilling?.restore : undefined;
+  const bridge = getBillingBridge();
+  const restore = bridge?.restore;
   if (restore) {
-    // TODO(Babu): Android Play Billing integration. restore() should re-query Play purchases and re-verify them with the server.
-    await restore.call(window.AllyBilling);
+    await restore.call(bridge);
     return;
   }
   await refetchState();
@@ -103,11 +123,11 @@ export async function loadPrices(): Promise<Record<PlanId, string>> {
   const fallback = Object.fromEntries(
     (Object.keys(PLAN_CONFIG.tiers) as PlanId[]).map((id) => [id, `₹${PLAN_CONFIG.tiers[id].price}`])
   ) as Record<PlanId, string>;
-  const getPrices = typeof window !== "undefined" ? window.AllyBilling?.getPrices : undefined;
+  const bridge = getBillingBridge();
+  const getPrices = bridge?.getPrices;
   if (!getPrices) return fallback;
   try {
-    // TODO(Babu): Android Play Billing integration. getPrices() should return Play's formatted price for each productId.
-    const byProduct = await getPrices.call(window.AllyBilling);
+    const byProduct = await getPrices.call(bridge);
     const out = { ...fallback };
     for (const id of Object.keys(PLAN_CONFIG.tiers) as PlanId[]) {
       const p = byProduct?.[PLAN_CONFIG.tiers[id].productId];
@@ -143,16 +163,41 @@ export async function handlePurchaseResult(result: PurchaseResult, h: PurchaseHa
 }
 
 /**
- * Registers window.onAllyPurchaseResult and returns the cleanup, which puts back
- * whatever was registered before (the app-wide default, then the plans screen's).
- * Until the Android shell calls it, it never runs.
+ * Sends a Google Play purchaseToken to `/api/billing/verify` (with the user's
+ * Supabase session cookie) and notifies `window.onAllyPurchaseResult`.
+ */
+export async function verifyPlayPurchase(purchaseToken: string, productId: string): Promise<void> {
+  if (typeof window === "undefined") return;
+  try {
+    const res = await fetch("/api/billing/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ purchaseToken, productId }),
+    });
+    if (res.ok) {
+      window.onAllyPurchaseResult?.({ status: "success" });
+    } else {
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      window.onAllyPurchaseResult?.({ status: "error", message: body?.error ?? "verify_failed" });
+    }
+  } catch {
+    window.onAllyPurchaseResult?.({ status: "error", message: "network_error" });
+  }
+}
+
+/**
+ * Registers window.onAllyPurchaseResult and window.__allyVerifyPlayPurchase, and
+ * returns the cleanup, which puts back whatever was registered before.
  */
 export function installPurchaseResultHook(h: PurchaseHandlers): () => void {
   if (typeof window === "undefined") return () => {};
   const prev = window.onAllyPurchaseResult;
+  const prevVerify = window.__allyVerifyPlayPurchase;
   const hook = (result: PurchaseResult) => void handlePurchaseResult(result, h);
   window.onAllyPurchaseResult = hook;
+  window.__allyVerifyPlayPurchase = verifyPlayPurchase;
   return () => {
     if (window.onAllyPurchaseResult === hook) window.onAllyPurchaseResult = prev;
+    if (window.__allyVerifyPlayPurchase === verifyPlayPurchase) window.__allyVerifyPlayPurchase = prevVerify;
   };
 }

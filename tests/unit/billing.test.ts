@@ -8,6 +8,7 @@ import {
   restorePurchases,
   startSubscription,
   tierProduct,
+  verifyPlayPurchase,
   type PurchaseHandlers,
 } from "@/lib/billing";
 
@@ -159,5 +160,41 @@ describe("the purchase result hook", () => {
     expect(h.calls).toEqual(["error"]);
     cleanup();
     expect(w.onAllyPurchaseResult).toBe(previous);
+  });
+});
+
+describe("Capacitor plugin bridge & verifyPlayPurchase", () => {
+  it("uses Capacitor.Plugins.AllyBilling when window.AllyBilling is not set", async () => {
+    const launch = vi.fn().mockResolvedValue(undefined);
+    const getPrices = vi.fn().mockResolvedValue({ ally_pro: "₹99.00" });
+    useWindow({
+      Capacitor: {
+        isNativePlatform: () => true,
+        Plugins: { AllyBilling: { launch, getPrices } },
+      },
+    });
+    expect(isWebPurchaseFlow()).toBe(false);
+    expect(startSubscription("pro")).toBe("launched");
+    expect(launch).toHaveBeenCalledWith({ productId: "ally_pro", basePlanId: "monthly" });
+    expect((await loadPrices()).pro).toBe("₹99.00");
+  });
+
+  it("verifyPlayPurchase posts to /api/billing/verify and notifies onAllyPurchaseResult", async () => {
+    const onAllyPurchaseResult = vi.fn();
+    useWindow({ onAllyPurchaseResult });
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await verifyPlayPurchase("tok_123", "ally_max");
+    expect(fetchMock).toHaveBeenCalledWith("/api/billing/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ purchaseToken: "tok_123", productId: "ally_max" }),
+    });
+    expect(onAllyPurchaseResult).toHaveBeenCalledWith({ status: "success" });
+
+    fetchMock.mockResolvedValue({ ok: false, json: () => Promise.resolve({ error: "bad_token" }) });
+    await verifyPlayPurchase("tok_bad", "ally_max");
+    expect(onAllyPurchaseResult).toHaveBeenLastCalledWith({ status: "error", message: "bad_token" });
   });
 });
