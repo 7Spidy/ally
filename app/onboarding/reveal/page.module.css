@@ -56,3 +56,22 @@
   font-size: 17px;
   opacity: 0.92;
 }
+
+/* Landscape phone: the wide crop keeps the face in frame instead of the middle of the body. */
+@media (orientation: landscape) and (max-height: 599px) {
+  .still,
+  .video {
+    object-position: 50% 22%;
+  }
+  .scrim {
+    height: 55%;
+  }
+  .text {
+    left: max(24px, calc((100% - 720px) / 2));
+    right: max(24px, calc((100% - 720px) / 2));
+    bottom: calc(24px + var(--safe-b));
+  }
+  .name {
+    font-size: 44px;
+  }
+}

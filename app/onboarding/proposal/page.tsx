@@ -83,8 +83,8 @@ function ProposalScreen() {
   }
 
   return (
-    <>
-      <div className="stack">
+    <div className={styles.layout}>
+      <div className={`stack ${styles.top}`}>
         <div className={styles.frame} style={{ ["--k" as string]: template.palette }}>
           {/* Still frame shows first; the video crossfades in once it can play. */}
           <Image src={"/" + template.portrait} alt="" fill sizes="390px" className={`${styles.media} ${fellBack ? styles.kb : ""}`} style={{ objectFit: "cover" }} priority />
@@ -100,7 +100,7 @@ function ProposalScreen() {
             <SoundIcon on={state.user.unmuted} />
           </button>
         </div>
-        <div>
+        <div className={styles.words}>
           <h1 className="q">{fill(COPY.proposal.heading, { persona })}</h1>
           <div className={styles.meta}>
             <p>
@@ -110,7 +110,7 @@ function ProposalScreen() {
           </div>
         </div>
       </div>
-      <div className="actions">
+      <div className={`actions ${styles.actions}`}>
         <button type="button" className="btn primary" onClick={() => openSheet("confirm")}>
           {COPY.proposal.primary}
         </button>
@@ -120,7 +120,7 @@ function ProposalScreen() {
           </button>
         )}
       </div>
-    </>
+    </div>
   );
 }
 

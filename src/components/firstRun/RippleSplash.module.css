@@ -189,3 +189,25 @@
     opacity: 0;
   }
 }
+
+/* Landscape phone: the crop sits on the eyes (as the WebGL crop does), and the words and
+   buttons take a narrower column so they cover less of the face. */
+@media (orientation: landscape) and (max-height: 599px) {
+  .poster,
+  .fb img {
+    object-position: 50% 20%;
+  }
+  .low {
+    left: max(24px, calc((100% - 560px) / 2));
+    right: max(24px, calc((100% - 560px) / 2));
+    bottom: calc(12px + var(--safe-b));
+  }
+  .hl {
+    font-size: 30px;
+    margin-top: 6px;
+  }
+  .actions {
+    margin-top: 12px;
+    gap: 6px;
+  }
+}

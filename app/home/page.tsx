@@ -18,6 +18,12 @@ import styles from "./page.module.css";
 const CARD_WIDTH = 300;
 const CARD_GAP = 18;
 
+/** One card plus the gap. Measured, because a phone in landscape shows wider, sideways cards. */
+function cardStep(el: HTMLElement): number {
+  const first = el.firstElementChild as HTMLElement | null;
+  return (first?.offsetWidth || CARD_WIDTH) + CARD_GAP;
+}
+
 export default function HomePage() {
   return (
     <ManifestGate>
@@ -59,20 +65,36 @@ function HomeContent() {
     initialKeyRef.current = lo ? lo.id : items[0].key;
   }
   const [centeredKey, setCenteredKey] = useState(initialKeyRef.current);
+  const centeredKeyRef = useRef(centeredKey);
+  centeredKeyRef.current = centeredKey;
 
   useEffect(() => {
     const el = carouselRef.current;
     if (!el) return;
     const idx = items.findIndex((i) => i.key === initialKeyRef.current);
     if (idx < 0) return;
-    el.scrollLeft = idx * (CARD_WIDTH + CARD_GAP);
+    el.scrollLeft = idx * cardStep(el);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Turning the phone changes the card size: keep the same card in the middle.
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  useEffect(() => {
+    function recentre() {
+      const el = carouselRef.current;
+      if (!el) return;
+      const idx = itemsRef.current.findIndex((i) => i.key === centeredKeyRef.current);
+      if (idx >= 0) el.scrollLeft = idx * cardStep(el);
+    }
+    window.addEventListener("resize", recentre);
+    return () => window.removeEventListener("resize", recentre);
   }, []);
 
   function handleScroll() {
     const el = carouselRef.current;
     if (!el) return;
-    const idx = Math.round(el.scrollLeft / (CARD_WIDTH + CARD_GAP));
+    const idx = Math.round(el.scrollLeft / cardStep(el));
     const item = items[Math.max(0, Math.min(items.length - 1, idx))];
     if (item) setCenteredKey(item.key);
   }
@@ -82,7 +104,7 @@ function HomeContent() {
     if (!el) return;
     const idx = items.findIndex((i) => i.key === key);
     if (idx < 0) return;
-    el.scrollTo({ left: idx * (CARD_WIDTH + CARD_GAP), behavior: "smooth" });
+    el.scrollTo({ left: idx * cardStep(el), behavior: "smooth" });
   }
 
   function openKey(key: string) {

@@ -127,3 +127,11 @@
   background: none;
   border: 0;
 }
+
+/* Landscape phone: a centred column; the video becomes a wide banner that still frames the face. */
+@media (orientation: landscape) and (max-height: 599px) {
+  .page {
+    padding-left: max(0px, calc((100% - 640px) / 2));
+    padding-right: max(0px, calc((100% - 640px) / 2));
+  }
+}

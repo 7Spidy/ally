@@ -1,0 +1,32 @@
+/* Portrait: the wrapper stays out of the way and the screen's own column lays things out. */
+.layout {
+  display: contents;
+}
+
+/* Landscape phone: the dial on the left, the question and the button beside it, so the
+   whole dial is on screen without scrolling. */
+@media (orientation: landscape) and (max-height: 599px) {
+  .layout > .top {
+    display: contents;
+  }
+  .layout {
+    flex: 1 0 auto;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 32px;
+    align-items: start;
+  }
+  .layout > .top > :not(h1):not(p) {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    margin: 0;
+    align-self: center;
+  }
+  .actions {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: end;
+    padding-top: 16px;
+  }
+}

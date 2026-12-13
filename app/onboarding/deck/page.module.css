@@ -151,3 +151,57 @@
   width: auto;
   min-width: 120px;
 }
+
+/* Landscape phone: the card takes the full height on the left; the count and the buttons
+   stand in a column on the right, so the card isn't squeezed between them. */
+@media (orientation: landscape) and (max-height: 599px) {
+  .root {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 176px;
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 20px;
+  }
+  .counter {
+    grid-column: 2;
+    grid-row: 1;
+    padding-top: 8px;
+  }
+  .stage {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    margin: 0;
+    min-height: 200px;
+  }
+  .card {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+  }
+  .card.expanded {
+    width: 100%;
+  }
+  .pname {
+    font-size: 26px;
+  }
+  .line {
+    font-size: 15.5px;
+  }
+  .info {
+    padding: 0 16px 16px;
+  }
+  .deckbar {
+    grid-column: 2;
+    grid-row: 2;
+    flex-direction: column-reverse;
+    justify-content: flex-start;
+    align-items: stretch;
+    padding-bottom: 4px;
+  }
+  .deckbar .btn {
+    width: 100%;
+    min-width: 0;
+  }
+  .help {
+    top: -48px;
+  }
+}

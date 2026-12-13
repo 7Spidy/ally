@@ -459,3 +459,14 @@
     transition: none;
   }
 }
+
+/* Landscape phone: the conversation keeps a readable width in the middle of the screen. */
+@media (orientation: landscape) and (max-height: 599px) {
+  .list {
+    padding-left: max(16px, calc((100% - 720px) / 2));
+    padding-right: max(16px, calc((100% - 720px) / 2));
+  }
+  .bubble {
+    max-width: min(78%, 560px);
+  }
+}

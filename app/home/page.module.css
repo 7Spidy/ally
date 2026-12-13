@@ -23,3 +23,17 @@
 .carousel::-webkit-scrollbar {
   display: none;
 }
+
+/* Landscape phone: the cards turn sideways (photo on the left, words on the right) and fill the height between the bar and the pips. */
+@media (orientation: landscape) and (max-height: 599px) {
+  .page {
+    --card-w: min(520px, calc(100vw - 160px));
+  }
+  .carouselWrap {
+    align-items: stretch;
+  }
+  .carousel {
+    height: 100%;
+    padding: 4px calc((100% - var(--card-w)) / 2);
+  }
+}
