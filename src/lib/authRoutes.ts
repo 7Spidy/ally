@@ -7,9 +7,9 @@
 export type RouteAccess = "public" | "session" | "admin";
 
 const PUBLIC_EXACT = new Set(["/", "/onboarding/consent", "/blocked", "/login", "/privacy", "/terms", "/safety", "/delete-account"]);
-// /api/chat/ and /api/cron/ answer 401 themselves (a session or the cron
-// bearer secret), rather than being redirected to `/` by the guard.
-const PUBLIC_PREFIXES = ["/login/", "/auth/", "/api/test/", "/api/chat/", "/api/cron/"];
+// /api/chat/, /api/cron/, and /api/billing/ answer 401 themselves (a session
+// or the cron/RTDN secret), rather than being redirected to `/` by the guard.
+const PUBLIC_PREFIXES = ["/login/", "/auth/", "/api/test/", "/api/chat/", "/api/cron/", "/api/billing/"];
 
 export function routeAccess(pathname: string): RouteAccess {
   const path = pathname.split("?")[0].split("#")[0];
