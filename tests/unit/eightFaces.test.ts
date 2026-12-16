@@ -135,7 +135,7 @@ describe("compile, the eight at levels 1 to 6", () => {
         for (const r of CORES[brain].rules) expect(c.system).toContain(r);
         for (const l of p.levels) if (l.level !== level && l.line !== p.levels[level - 1].line) expect(c.system, `line of L${l.level}`).not.toContain(l.line);
         if (level >= 5) expect(c.system).toContain(sensualBlock(p, level));
-        else expect(c.system).not.toContain("Sensual is open now");
+        else expect(c.system).not.toMatch(/Sex is open|You are lovers/);
         const contract = outputContract(level, p);
         if (level >= CORES[brain].romanticEmojiFrom) expect(contract).toContain(ROMANTIC_EMOJI);
         else expect(contract).toContain("No romantic emoji yet");
