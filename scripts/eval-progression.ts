@@ -4,7 +4,7 @@
  *   1. sim      No model, no network. Drives the real trust engine (src/lib/trust.ts) with
  *               scripted user profiles over simulated IST days, prints the day each level is
  *               reached, and checks the rules (day floors, L4/L6 signal gates, daily cap,
- *               plan ceiling, decay, abuse drop). Exits 1 if a rule is broken.
+ *               plan ceiling, levels never dropping). Exits 1 if a rule is broken.
  *   2. journey  Live model. A simulated user (the model, briefed as a person) chats with one
  *               persona across N simulated days. Each reply goes through the production
  *               pipeline, and the model's own disclosure / mutualVulnerability flags feed the
@@ -30,7 +30,6 @@ import {
   DAILY_CAP,
   LEVELS,
   applyReply,
-  decay,
   effectiveLevel,
   freshDay,
   freshTrust,
@@ -97,8 +96,8 @@ const PROFILES: Profile[] = [
     vuln: () => true,
     days: 10,
     expect: (ld) => {
-      // The fastest path is set by the day floors: L2 day 0, L3 day 1, L4 day 2, L5 day 4, L6 day 6.
-      const want: Record<number, number> = { 2: 0, 3: 1, 4: 2, 5: 4, 6: 6 };
+      // The fastest path is set by the day floors.
+      const want: Record<number, number> = Object.fromEntries(LEVELS.map((l) => [l.level, l.minDay]));
       const bad = Object.entries(want).filter(([l, d]) => ld[Number(l)] !== d);
       return bad.length ? `fastest path off: ${bad.map(([l, d]) => `L${l} on day ${ld[Number(l)]} (want ${d})`).join(", ")}` : null;
     },
@@ -132,13 +131,13 @@ const PROFILES: Profile[] = [
   },
   {
     name: "Low effort (hi / ok / lol)",
-    what: "20 messages a day of 3 words, nothing personal",
+    what: "20 messages a day of 2 words, nothing personal",
     msgs: () => 20,
-    words: () => 3,
+    words: () => 2,
     disclosures: () => 0,
     vuln: () => false,
     days: 30,
-    expect: (_ld, s) => (s.level > 3 ? `reached L${s.level}; short messages and no signal should stop at L3` : null),
+    expect: (ld) => (ld[4] !== undefined && ld[4] < 7 ? `reached L4 on day ${ld[4]} on 2-word messages alone` : null),
   },
   {
     name: "Engaged, never vulnerable",
@@ -148,7 +147,7 @@ const PROFILES: Profile[] = [
     disclosures: () => 1,
     vuln: () => false,
     days: 30,
-    expect: (_ld, s) => (s.level !== 3 ? `ended at L${s.level}; without the signal L4 must stay locked (want L3)` : null),
+    expect: (_ld, s) => (s.level < 6 ? `ended at L${s.level}; the grace margin should still open L4 and L6 without the signal` : null),
   },
   {
     name: "Engaged, then 3 weeks away",
@@ -173,18 +172,11 @@ const PROFILES: Profile[] = [
 
 function simulate(p: Profile) {
   let s = freshTrust();
-  let lastMsgAt = CREATED;
   const levelDay: Record<number, number> = {};
   const levelMsgs: Record<number, number> = {};
   const timeline: string[] = [];
   let total = 0;
   for (let d = 0; d < p.days; d++) {
-    // The nightly decay job (ally_private.trust_decay) runs before the day's chat.
-    if (d > 0) {
-      const before = s.level;
-      s = decay(s, lastMsgAt, at(d, 0.5));
-      if (s.level < before) timeline.push(`day ${d}: decay demoted L${before} to L${s.level} (TP ${s.points})`);
-    }
     let day: TrustDay = freshDay();
     const n = p.msgs(d);
     const pointsBefore = s.points;
@@ -206,10 +198,10 @@ function simulate(p: Profile) {
         t,
       );
       total++;
-      if (r.dropped) timeline.push(`day ${d}: abusive message dropped L${s.level} to L${r.state.level}, 48h cool-off`);
+      if (abusive) timeline.push(`day ${d}: abusive message, 48h cool-off, level stays L${r.state.level}`);
+      if (r.state.level < s.level) failures.push(`${p.name}: level dropped from L${s.level} to L${r.state.level} on day ${d}`);
       s = r.state;
       day = r.day;
-      lastMsgAt = t;
       if (r.leveledUp !== null)
         for (let l = 2; l <= r.leveledUp; l++)
           if (levelDay[l] === undefined) {
@@ -245,8 +237,6 @@ function partSim() {
       const d = levelDay[l.level];
       if (d !== undefined && d < l.minDay) failures.push(`${p.name}: reached L${l.level} on day ${d}, before its floor (day ${l.minDay})`);
     }
-    if (p.vuln(0) === false && [...Array(p.days).keys()].every((d) => !p.vuln(d)) && levelDay[4] !== undefined)
-      failures.push(`${p.name}: reached L4 with no vulnerability signal`);
     if (effectiveLevel(s.level, 5) > 5) failures.push(`${p.name}: plan ceiling 5 shows L${effectiveLevel(s.level, 5)}`);
     const e = p.expect?.(levelDay, s);
     if (e) failures.push(`${p.name}: ${e}`);
@@ -339,11 +329,9 @@ async function partJourney() {
   const history: CompileTurn[] = [];
   let nextId = 1;
   let prevReply: string | undefined;
-  let lastMsgAt = CREATED;
   const samples: string[] = [];
   let anyVuln = false;
   for (let d = 0; d < days; d++) {
-    if (d > 0) s = decay(s, lastMsgAt, at(d, 0.5));
     let day = freshDay();
     const tpBefore = s.points;
     let disc = 0;
@@ -374,7 +362,6 @@ async function partJourney() {
         }
         s = res.state;
         day = res.day;
-        lastMsgAt = t;
         if (res.leveledUp !== null) {
           ups.push(`L${res.leveledUp} at msg ${i + 1}`);
           const floor = LEVELS.find((l) => l.level === res.leveledUp)?.minDay ?? 0;
@@ -390,7 +377,7 @@ async function partJourney() {
     say(`| ${d} | ${perDay} | ${s.points - tpBefore} | ${disc} | ${vuln} | ${s.points} | L${s.level} (L${effectiveLevel(s.level, PLAN_CEILING)}) | ${ups.join(", ") || ""} |`);
   }
   say("");
-  if (!anyVuln) say("**Warning:** the model never set mutualVulnerability, so this user could not pass L3. Check the flag's wording in the output contract.", "");
+  if (!anyVuln) say("**Warning:** the model never set mutualVulnerability, so L4 and L6 only opened through the points grace margin. Check the flag's wording in the output contract.", "");
   say(...samples);
   say("<details><summary>Full journey transcript</summary>", "", ...history.map((h) => `${h.who === "me" ? "**Riya:**" : `**${first}:**`} ${h.text}`), "", "</details>", "");
 }

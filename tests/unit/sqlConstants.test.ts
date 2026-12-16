@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { DECAY_POINTS, LEVELS } from "@/lib/trust";
+import { LEVELS } from "@/lib/trust";
 import { HIDDEN_DAILY_CAPS, PART_PURGE_DAYS, PLAN_CONFIG } from "@/lib/config";
 
 // The server-state RPCs hardcode the plan and ledger constants as
@@ -92,34 +92,32 @@ describe("SQL constants match src/lib/config.ts", () => {
   });
 });
 
-// B3: trust_decay() hardcodes the level thresholds and the decay amount.
-function latestTrustDecay(): string {
+// Trust only goes up: trust_decay() is a no-op and trust_threshold() holds the LEVELS thresholds.
+function latestFn(name: string): string {
   let latest = "";
   for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
     const sql = readFileSync(path.join(MIGRATIONS, file), "utf8");
-    const m = sql.match(/create(?:\s+or\s+replace)?\s+function\s+ally_private\.trust_decay\(\)[\s\S]*?\nend \$\$;/i);
+    const m = sql.match(new RegExp(`create(?:\\s+or\\s+replace)?\\s+function\\s+ally_private\\.${name}\\([\\s\\S]*?\\n(?:end )?\\$\\$;`, "i"));
     if (m) latest = m[0]; // later migrations win
   }
   return latest;
 }
 
-describe("trust_decay() matches src/lib/trust.ts", () => {
-  const fn = latestTrustDecay();
-
-  it("is defined in the migrations", () => {
+describe("trust SQL matches src/lib/trust.ts", () => {
+  it("trust_decay() changes nothing", () => {
+    const fn = latestFn("trust_decay");
     expect(fn).not.toBe("");
+    expect(fn).not.toMatch(/update\s+public\.companions/i);
   });
 
-  it("uses the LEVELS thresholds", () => {
-    const m = fn.match(/v_threshold\s*:=\s*case\s+v_level\s+((?:when\s+\d+\s+then\s+\d+\s+)+)else\s+0\s+end/i);
-    expect(m, "v_threshold case not found").not.toBeNull();
-    const sqlLevels = [...m![1].matchAll(/when\s+(\d+)\s+then\s+(\d+)/gi)].map((x) => ({ level: Number(x[1]), tp: Number(x[2]) }));
+  it("trust_threshold() uses the LEVELS thresholds", () => {
+    const fn = latestFn("trust_threshold");
+    const sqlLevels = [...fn.matchAll(/when\s+(\d+)\s+then\s+(\d+)/gi)].map((x) => ({ level: Number(x[1]), tp: Number(x[2]) }));
     expect(sqlLevels).toEqual(LEVELS.map((l) => ({ level: l.level, tp: l.tp })));
   });
 
-  it("subtracts DECAY_POINTS", () => {
-    const m = fn.match(/greatest\(0,\s*v_points\s*-\s*(\d+)\)/i);
-    expect(m, "decay subtraction not found").not.toBeNull();
-    expect(Number(m![1])).toBe(DECAY_POINTS);
+  it("the trust-decay cron job is unscheduled", () => {
+    const all = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort().map((f) => readFileSync(path.join(MIGRATIONS, f), "utf8")).join("\n");
+    expect(all).toMatch(/cron\.unschedule\('trust-decay'\)/);
   });
 });

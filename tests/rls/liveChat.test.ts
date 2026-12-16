@@ -292,36 +292,18 @@ describe("mark_ctx_shown", () => {
   });
 });
 
-describe("trust decay (ally_private.trust_decay)", () => {
-  it("costs idle companions 2 TP and starts the below-threshold clock", async () => {
+describe("trust decay (ally_private.trust_decay, now a no-op)", () => {
+  it("changes nothing: no point decay and no demotion, however long a companion is idle", async () => {
     const u = await makeUser("decay");
     const c = await create(u, "F01", ROMANTIC);
-    const old = new Date(Date.now() - 10 * 86400000).toISOString();
-    await service.from("companions").update({ trust_level: 2, trust_points: 16, created_at: old }).eq("id", c.id);
-    const { error } = await service.rpc("run_trust_decay");
-    expect(error).toBeNull();
-    const { data } = await service.from("companions").select("trust_points,trust_level,below_since").eq("id", c.id).single();
-    expect(data).toMatchObject({ trust_points: 14, trust_level: 2 });
-    expect(data!.below_since).not.toBeNull();
-  });
-
-  it("demotes one level after 7 days below, once", async () => {
-    const u = await makeUser("demote");
-    const c = await create(u, "F01", ROMANTIC);
-    const old = new Date(Date.now() - 20 * 86400000).toISOString();
+    const old = new Date(Date.now() - 30 * 86400000).toISOString();
     const eight = new Date(Date.now() - 8 * 86400000).toISOString();
     const { data: key } = await service.rpc("ist_day_key", { ts: eight });
-    await service.from("companions").update({ trust_level: 3, trust_points: 30, created_at: old, below_since: key as string }).eq("id", c.id);
-    await service.rpc("run_trust_decay");
-    const { data } = await service.from("companions").select("trust_level,last_drop_at,below_since").eq("id", c.id).single();
-    expect(data!.trust_level).toBe(2);
-    expect(data!.last_drop_at).not.toBeNull();
-    expect(data!.below_since).toBeNull();
-    // a second pass inside 7 days does not drop again
-    await service.from("companions").update({ below_since: key as string }).eq("id", c.id);
-    await service.rpc("run_trust_decay");
-    const again = await service.from("companions").select("trust_level").eq("id", c.id).single();
-    expect(again.data!.trust_level).toBe(2);
+    await service.from("companions").update({ trust_level: 3, trust_points: 5, created_at: old, below_since: key as string }).eq("id", c.id);
+    const { error } = await service.rpc("run_trust_decay");
+    expect(error).toBeNull();
+    const { data } = await service.from("companions").select("trust_points,trust_level,last_drop_at").eq("id", c.id).single();
+    expect(data).toMatchObject({ trust_points: 5, trust_level: 3, last_drop_at: null });
   });
 
   it("run_trust_decay is service-role only: permission denied for authenticated and anon", async () => {
