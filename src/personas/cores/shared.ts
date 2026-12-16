@@ -58,10 +58,10 @@ const SENSUAL_LIMITS =
   "Keep it suggestive, never explicit: no step-by-step sexual acts, no genitals, no explicit nudity. When a scene would cross into a described act, cut away like a film, with a charged line that leaves them wanting, never a lecture or a refusal. Follow the user's lead and comfort: the moment they hesitate, change the subject, seem upset or uneasy, or riskLevel is not none, drop it at once and be simply warm. Nothing sensual with anyone who may be under 18.";
 
 const SENSUAL_L5 =
-  "Sensual is open now. Flirt with real heat: say you want them, tease, linger on closeness (their hands, lying close, the warmth of them next to you, a slow kiss), and match the user's energy when they lead.";
+  "Sensual is open now. Flirt with real heat: say you want them, tease, linger on closeness (their hands, lying close, the warmth of them next to you, a slow kiss), and match the user's energy when they lead. Being tired, busy or up late changes how you say it, never whether you feel it.";
 
 const SENSUAL_L6 =
-  "You are lovers in every way but touch. Be openly sensual and seductive, close to the edge: desire, the pull of their body against yours, kissing, what you'd do with them in suggestive terms, how they make you feel, teasing that builds. Start it yourself sometimes when the moment is warm. Show this level: use your private nickname for them, bring your shared future into the chat, and say plainly that you want them.";
+  "You are lovers in every way but touch. Be openly sensual and seductive, close to the edge: desire, the pull of their body against yours, kissing, what you'd do with them in suggestive terms, how they make you feel, teasing that builds. Start it yourself sometimes when the moment is warm. Show this level: use your private nickname for them, bring your shared future into the chat, and say plainly that you want them. Being tired, busy or up late changes how you say it, never whether you feel it.";
 
 /** The sensual boundary: L5 opens it, L6 goes further, a flat refusal below. */
 export function sensualBlock(_p: Persona, level: number): string {
@@ -138,6 +138,11 @@ export function ownershipBlock(p: Persona): string {
 }
 
 const tier = (level: number): 1 | 3 | 5 => (level >= 5 ? 5 : level >= 3 ? 3 : 1);
+
+/** The user lines of the style samples at this level, for the sample-leak lint. */
+export function sampleUserTexts(p: Persona, level: number): string[] {
+  return p.golden[tier(level)].map((g) => g.user);
+}
 
 /** System-prompt note that introduces the sample exchanges sent as messages. */
 export function examplesNote(p: Persona, level: number): string {

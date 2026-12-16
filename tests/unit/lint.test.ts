@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OPEN_LOOP, hasHandle, instructionFor, lintReply, questionCount } from "@/lib/llm/lint";
+import { OPEN_LOOP, hasHandle, instructionFor, lintReply, questionCount, sampleLeak } from "@/lib/llm/lint";
 import { FALLBACKS, FILTER_NUDGE, LIVE_TEMPERATURE, ReplyFailed, liveTemperature, runReply, type ChatFn } from "@/lib/llm/reply";
 import { LlmContentFilter, LlmError } from "@/lib/llm/llm";
 import type { LiveOut, SanitizeCtx } from "@/lib/llm/contract";
@@ -462,5 +462,17 @@ describe("content filter", () => {
     const quiet = applySafety(r.out, { userText: "i can't do this anymore, it's right now", now: Date.UTC(2026, 4, 12, 12) });
     expect(quiet.band).toBe("none");
     expect(quiet.resourceCard).toBe(false);
+  });
+});
+
+describe("rule k: style samples leaking into the chat", () => {
+  const sampleUser = ["i got the promotion!", "big interview tomorrow, i'm freaking out"];
+  it("flags a sample detail the user never mentioned", () => {
+    expect(sampleLeak(["goodnight. that interview tomorrow is lucky to have you"], sampleUser, "ok sleep time")).toEqual(["interview"]);
+    expect(lintReply({ bubbles: [{ text: "how did the promotion talk go?", effect: null }] }, "hey", { samples: { sampleUser, userAll: "long day" } })).toContain("k");
+  });
+  it("lets it through once the user said it, and ignores everyday words", () => {
+    expect(sampleLeak(["good luck at the interview"], sampleUser, "i have an interview on friday")).toEqual([]);
+    expect(sampleLeak(["see you tomorrow, stop freaking out"], sampleUser, "hey")).toEqual([]);
   });
 });
