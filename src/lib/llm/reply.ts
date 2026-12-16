@@ -6,7 +6,7 @@
 
 import { chat, LlmContentFilter, requestShape, type ChatArgs, type ChatResult } from "@/lib/llm/llm";
 import { LIVE_OUT_SCHEMA, LIVE_OUT_SCHEMA_FOLLOWUP, parseLiveOut, sanitize, type LiveOut, type SanitizeCtx } from "@/lib/llm/contract";
-import { instructionFor, lintReply, type LintRule } from "@/lib/llm/lint";
+import { instructionFor, lintReply, sampleLeak, type LintRule } from "@/lib/llm/lint";
 import { ownLifeLines, type Compiled, type CompileTurn } from "@/lib/llm/compile";
 import { sampleUserTexts } from "@/personas/cores/shared";
 
@@ -108,6 +108,13 @@ export function dropRepeatedBubbles(out: LiveOut, prevReply?: string): LiveOut {
   if (!prevReply) return out;
   const prev = new Set(prevReply.split("\n").map(normBubble).filter((t) => t.length >= 12));
   const kept = out.bubbles.filter((b) => !prev.has(normBubble(b.text)));
+  return kept.length && kept.length < out.bubbles.length ? { ...out, bubbles: kept } : out;
+}
+
+/** Drops a bubble that still carries a style-sample detail after the rewrite, as long as another is left. */
+export function dropSampleLeaks(out: LiveOut, samples?: { sampleUser: string[]; userAll: string }): LiveOut {
+  if (!samples) return out;
+  const kept = out.bubbles.filter((b) => !sampleLeak([b.text], samples.sampleUser, samples.userAll).length);
   return kept.length && kept.length < out.bubbles.length ? { ...out, bubbles: kept } : out;
 }
 
@@ -222,5 +229,6 @@ export async function runReply(args: RunReplyArgs): Promise<RunReplyResult> {
   const secondClean = sanitize(second, args.sanitizeCtx);
   const secondHits = lintReply(secondClean, args.userText, lintOpts);
   if (secondHits.length) logLint(secondHits, 2, args.companionId);
-  return { raw: second, out: dropRepeatedBubbles(secondClean, args.prevReply), firstHits, secondHits, regenerated: true, usage, ladder, filtered };
+  const samplesAll = lintOpts.samples && { ...lintOpts.samples, userAll: `${lintOpts.samples.userAll}\n${args.userText}` };
+  return { raw: second, out: dropSampleLeaks(dropRepeatedBubbles(secondClean, args.prevReply), samplesAll), firstHits, secondHits, regenerated: true, usage, ladder, filtered };
 }
