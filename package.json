@@ -19,6 +19,7 @@
     "eval:persona": "node scripts/eval-persona.mjs",
     "eval:ira": "node scripts/eval-persona.mjs --persona F01",
     "eval:human": "node scripts/eval-human.mjs",
+    "eval:progression": "node scripts/eval-progression.mjs",
     "assets:first-run": "node scripts/build-first-run-assets.mjs",
     "android:sync": "cap sync android",
     "android:open": "cap open android",
