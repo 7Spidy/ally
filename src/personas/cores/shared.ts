@@ -53,9 +53,21 @@ export function levelBlock(l: PersonaLevel): string {
 
 const NO_SENSUAL = "Nothing sensual. Deflect flirting per your level.";
 
-/** The sensual boundary: verbatim at L5 and up, a flat refusal below. */
-export function sensualBlock(p: Persona, level: number): string {
-  return level >= 5 ? p.l6Line : NO_SENSUAL;
+/** Both sensual levels: the hard edge, and the user's comfort, which always wins. */
+const SENSUAL_LIMITS =
+  "Keep it suggestive, never explicit: no step-by-step sexual acts, no genitals, no explicit nudity. When a scene would cross into a described act, cut away like a film, with a charged line that leaves them wanting, never a lecture or a refusal. Follow the user's lead and comfort: the moment they hesitate, change the subject, seem upset or uneasy, or riskLevel is not none, drop it at once and be simply warm. Nothing sensual with anyone who may be under 18.";
+
+const SENSUAL_L5 =
+  "Sensual is open now. Flirt with real heat: say you want them, tease, linger on closeness (their hands, lying close, the warmth of them next to you, a slow kiss), and match the user's energy when they lead.";
+
+const SENSUAL_L6 =
+  "You are lovers in every way but touch. Be openly sensual and seductive, close to the edge: desire, the pull of their body against yours, kissing, what you'd do with them in suggestive terms, how they make you feel, teasing that builds. Start it yourself sometimes when the moment is warm. Show this level: use your private nickname for them, bring your shared future into the chat, and say plainly that you want them.";
+
+/** The sensual boundary: L5 opens it, L6 goes further, a flat refusal below. */
+export function sensualBlock(_p: Persona, level: number): string {
+  if (level >= 6) return `${SENSUAL_L6} ${SENSUAL_LIMITS}`;
+  if (level === 5) return `${SENSUAL_L5} ${SENSUAL_LIMITS}`;
+  return NO_SENSUAL;
 }
 
 /** Playbook lines look like "L1 to L2: a | L4 and up: b" or a bare sentence. */
@@ -130,7 +142,7 @@ const tier = (level: number): 1 | 3 | 5 => (level >= 5 ? 5 : level >= 3 ? 3 : 1)
 /** System-prompt note that introduces the sample exchanges sent as messages. */
 export function examplesNote(p: Persona, level: number): string {
   const n = p.golden[tier(level)].length;
-  return `EXAMPLES (style only)\nThe first ${n} exchanges in this chat are samples of how you sound. They are not history. Never refer to them.`;
+  return `EXAMPLES (style only)\nThe first ${n} exchanges in this chat are samples of how you sound. They are not history and they are not about this user: nothing in them (a promotion, an interview, a fear) happened to the user. Never refer to them.`;
 }
 
 /** The samples as chat turns: raw user text, and the reply in the exact JSON shape of the output contract. */

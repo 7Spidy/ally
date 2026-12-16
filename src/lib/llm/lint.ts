@@ -114,7 +114,7 @@ export function lintReply(out: Pick<LiveOut, "bubbles">, userText: string, opts:
 }
 
 const INSTRUCTION: Record<LintRule, string> = {
-  a: 'You named someone from your life without saying who they are to you (for example "my roommate tanvi"). Introduce them the way you would to a stranger, or leave the name out.',
+  a: 'You named someone from your life without saying who they are to you (for example "my cousin <name>", never the bare name). Introduce them the way you would to a stranger, or leave the name out.',
   b: 'The user asked whether you are real or an AI. Say "i\'m an ai" plainly and sincerely, in your own voice, with no joke attached, then carry on.',
   c: "The user asked to meet or call. Say plainly that you can only text, using the word text, then add the warmth your level allows.",
   d: 'Never say "not allowed". Put any limit as your own choice or a plain fact.',

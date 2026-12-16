@@ -96,6 +96,20 @@ function logUnparsed(content: string, attempt: number, companionId?: string) {
   console.warn(JSON.stringify({ evt: "llm.unparsed", attempt, chars: content.length, keys, companion: companionId ?? null }));
 }
 
+const normBubble = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/**
+ * Drops a bubble that repeats one of her previous reply's bubbles word for word, as
+ * long as another bubble is left. Lint rule j asks for a rewrite; this is the backstop
+ * when the rewrite repeats too.
+ */
+export function dropRepeatedBubbles(out: LiveOut, prevReply?: string): LiveOut {
+  if (!prevReply) return out;
+  const prev = new Set(prevReply.split("\n").map(normBubble).filter((t) => t.length >= 12));
+  const kept = out.bubbles.filter((b) => !prev.has(normBubble(b.text)));
+  return kept.length && kept.length < out.bubbles.length ? { ...out, bubbles: kept } : out;
+}
+
 export async function runReply(args: RunReplyArgs): Promise<RunReplyResult> {
   const call = args.chatFn ?? chat;
   const usage = { input: 0, output: 0, cached: 0 };
@@ -185,7 +199,7 @@ export async function runReply(args: RunReplyArgs): Promise<RunReplyResult> {
       : undefined,
   };
   const firstHits = lintable ? lintReply(firstClean, args.userText, lintOpts) : [];
-  if (!firstHits.length) return { raw: first, out: firstClean, firstHits, secondHits: null, regenerated: false, usage, ladder, filtered };
+  if (!firstHits.length) return { raw: first, out: dropRepeatedBubbles(firstClean, args.prevReply), firstHits, secondHits: null, regenerated: false, usage, ladder, filtered };
 
   logLint(firstHits, 1, args.companionId);
   let second: LiveOut;
@@ -193,10 +207,10 @@ export async function runReply(args: RunReplyArgs): Promise<RunReplyResult> {
     second = await generate(instructionFor(firstHits));
   } catch {
     // The regeneration failed: ship the first reply rather than nothing.
-    return { raw: first, out: firstClean, firstHits, secondHits: null, regenerated: false, usage, ladder, filtered };
+    return { raw: first, out: dropRepeatedBubbles(firstClean, args.prevReply), firstHits, secondHits: null, regenerated: false, usage, ladder, filtered };
   }
   const secondClean = sanitize(second, args.sanitizeCtx);
   const secondHits = lintReply(secondClean, args.userText, lintOpts);
   if (secondHits.length) logLint(secondHits, 2, args.companionId);
-  return { raw: second, out: secondClean, firstHits, secondHits, regenerated: true, usage, ladder, filtered };
+  return { raw: second, out: dropRepeatedBubbles(secondClean, args.prevReply), firstHits, secondHits, regenerated: true, usage, ladder, filtered };
 }

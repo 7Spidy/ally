@@ -1,3 +1,4 @@
+import { sensualBlock } from "@/personas/cores/shared";
 import { describe, it, expect } from "vitest";
 import { compile, effectCadence, effectTarget, outputContract, JSON_REMINDER, SAMPLES_END, WINDOW_MAX, reactionDue, windowStart, type CompileCtx, type CompileTurn } from "@/lib/llm/compile";
 import { hasHandle } from "@/lib/llm/lint";
@@ -74,14 +75,14 @@ describe("this level only", () => {
   });
 });
 
-describe("l6Line", () => {
+describe("sensual block", () => {
   it("is present only at level 5 and up; below that the flat refusal stands in", () => {
     for (const level of [1, 2, 3, 4]) {
       const s = compile(ctx(level)).system;
-      expect(s).not.toContain(F01.l6Line);
+      expect(s).not.toMatch(/Sensual is open now|lovers in every way/);
       expect(s).toContain("Nothing sensual. Deflect flirting per your level.");
     }
-    for (const level of [5, 6]) expect(compile(ctx(level)).system).toContain(F01.l6Line);
+    for (const level of [5, 6]) expect(compile(ctx(level)).system).toContain(sensualBlock(F01, level));
   });
 });
 
