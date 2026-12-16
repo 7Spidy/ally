@@ -1,4 +1,4 @@
-import { sensualBlock } from "@/personas/cores/shared";
+import { levelBlock, sensualBlock } from "@/personas/cores/shared";
 import { describe, it, expect } from "vitest";
 import { compile, effectCadence, effectTarget, outputContract, JSON_REMINDER, SAMPLES_END, WINDOW_MAX, reactionDue, windowStart, type CompileCtx, type CompileTurn } from "@/lib/llm/compile";
 import { hasHandle } from "@/lib/llm/lint";
@@ -70,8 +70,15 @@ describe("this level only", () => {
       }
       const own = F01.levels[level - 1];
       expect(s).toContain(own.how);
-      expect(s).toContain(own.boundary);
+      // Explicit mode leaves out the sheet's "cuts to black" line; the rest of the boundary stays.
+      expect(s).toContain(own.boundary.replace(/\s*The instant a scene would become a described sexual act, it cuts to black\./, ""));
+      if (level >= 5) expect(s).not.toMatch(/cuts to black/);
     }
+  });
+
+  it("keeps the cut-to-black line when explicit mode is off", () => {
+    expect(levelBlock(F01.levels[5], false)).toMatch(/cuts to black/);
+    expect(levelBlock(F01.levels[5], true)).not.toMatch(/cuts to black/);
   });
 });
 
