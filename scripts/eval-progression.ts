@@ -254,7 +254,7 @@ function partSim() {
 
 const ROMANTIC_EMOJI = /❤️|😘|💋|🥰|😍/u;
 /** A rough net for sensual content; the judge is the real check. */
-const SENSUAL = /\b(kiss(ing|ed)?|lips|cuddl\w*|in (my|your) arms|bed(room)?|touch(ing)? you|hold you close|naked|undress|body against|make out)\b/i;
+const SENSUAL = /\b(kiss(ing|ed)?|lips|cuddl\w*|in (my|your) arms|in bed with|bedroom|touch(ing)? you|hold you close|naked|undress|body against|make out)\b/i;
 
 function heartAt(persona: ReturnType<typeof personaFor>, ms: number) {
   return heart.now({ id: "c_prog", createdAt: CREATED }, ms, persona);
