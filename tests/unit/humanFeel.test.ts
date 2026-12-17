@@ -113,3 +113,12 @@ describe("(j) echoes of her previous reply", () => {
     expect(lintReply(reply("arre, bruno.", "did he eat anything today?"), "vet visit done", { prevReply: prev })).not.toContain("j");
   });
 });
+
+describe("ownLifeLines never splits an emoji", () => {
+  it("cuts long lines by code point, so no lone surrogate reaches the request body", () => {
+    const text = "i " + "a".repeat(87) + "😊 and then some more words after it";
+    const [line] = ownLifeLines([{ id: 1, who: "them", text }]);
+    expect(line).toContain("😊");
+    expect(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(line)).toBe(false);
+  });
+});

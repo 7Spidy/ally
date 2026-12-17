@@ -238,7 +238,11 @@ export function ownLifeLines(history: CompileTurn[]): string[] {
     .filter((t) => FIRST_PERSON.test(t.text))
     .reverse()
     .slice(0, 5)
-    .map((t) => (t.text.length > 90 ? `${t.text.slice(0, 90)}…` : t.text));
+    .map((t) => {
+      // Cut by code point: a split emoji leaves a lone surrogate, which the model API rejects as invalid JSON.
+      const cps = Array.from(t.text);
+      return cps.length > 90 ? `${cps.slice(0, 90).join("")}…` : t.text;
+    });
 }
 
 /**
