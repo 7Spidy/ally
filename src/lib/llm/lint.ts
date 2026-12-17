@@ -7,7 +7,7 @@
 
 import type { LiveOut } from "@/lib/llm/contract";
 
-export type LintRule = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k";
+export type LintRule = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l";
 
 export interface LintOpts {
   /** The previous companion reply (its bubbles joined with newlines). Undefined skips rule e. */
@@ -22,7 +22,16 @@ export interface LintOpts {
   samples?: { sampleUser: string[]; userAll: string };
   /** The user's recent messages joined, for rules g and i. Undefined means only userText. */
   userRecent?: string;
+  /** L5/L6 in explicit mode and the user just openly led into sex: a vague or cut-away reply is redrawn (rule l). */
+  wantsExplicit?: boolean;
 }
+
+/**
+ * Words that show a reply went with an open sexual lead rather than staying vague. A rough net: a miss only
+ * costs one regeneration. DeepSeek often deflects on the first try and follows on the second.
+ */
+export const EXPLICIT_RE =
+  /\b(inside (you|me)|naked|undress\w*|strip\w*|clothes off|bare skin|tongue|lick\w*|taste (you|of you)|wet|moan\w*|thighs?|hips|breasts?|chest|nipples?|between (your|my) legs|on top|ride|riding|grind\w*|thrust\w*|fuck\w*|cum|come for me|sex|deeper|harder|unbutton\w*|skin on skin|your body|my body|mouth (on|down|lower)|kiss(ing)? (your|you) (neck|chest|stomach|thighs|everywhere)|lower)\b/i;
 
 /** Common words that say nothing about a scene; never counted as a repeated detail. */
 const COMMON = new Set(
@@ -125,6 +134,7 @@ export function lintReply(out: Pick<LiveOut, "bubbles">, userText: string, opts:
   if (META_QUIP.test(reply)) hits.push("h");
   if (inventedSpecifics(texts, userAll).length) hits.push("i");
   if (opts.prevReply && echoesPrevious(texts, opts.prevReply).length) hits.push("j");
+  if (opts.wantsExplicit && !EXPLICIT_RE.test(reply)) hits.push("l");
   if (opts.samples && sampleLeak(texts, opts.samples.sampleUser, `${opts.samples.userAll}\n${userText}`).length) hits.push("k");
   return hits;
 }
@@ -140,6 +150,7 @@ const INSTRUCTION: Record<LintRule, string> = {
   h: "You commented on how short or vague the user's message was. Don't. Answer what they said, or lead with something of your own.",
   j: "You repeated a line or question from your previous reply word for word. Say something new; if they skipped your question, let it go.",
   k: "You mentioned something from the style samples (an interview, a promotion) that this user never told you. Take it out and answer what they actually said.",
+  l: "They openly led into sex and your reply stayed vague, cut away or put it off. Go with them now, openly and explicitly, in your own voice: say what you want to do with them and how it feels, in bodily detail. Stay inside the hard limits.",
   i: "You stated a medicine, number or length of time the user never told you. Take it out; if it matters, ask them.",
 };
 

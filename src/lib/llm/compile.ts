@@ -192,14 +192,22 @@ const SEX_LEAD_RE =
 const PULL_BACK_RE =
   /(^\s*(no+|nah|stop|wait)\b|\b(slow down|too much|bit much|(?<!can'?t |cant )wait\b|stop|not now|not tonight|uncomfortable|weird|nahi|mat karo|ruk(o|ja)|enough)\b)/i;
 
+/** What the user's latest message does at L5/L6: openly leads into sex, pulls back, or neither. */
+export function intimacyMove(history: CompileTurn[], level: number, explicit = explicitEnabled()): "lead" | "pullback" | null {
+  if (level < 5) return null;
+  const last = history.filter((t) => t.who === "me").at(-1)?.text ?? "";
+  if (!last) return null;
+  if (PULL_BACK_RE.test(last)) return "pullback";
+  if (!explicit || !SEX_LEAD_RE.test(last) || hardMoment(history)) return null;
+  return "lead";
+}
+
 /** One per-turn line at L5/L6 when the user's latest message leads into sex or pulls back. Empty otherwise. */
 export function intimacyCue(ctx: CompileCtx): string {
-  if (ctx.level < 5) return "";
-  const last = ctx.history.filter((t) => t.who === "me").at(-1)?.text ?? "";
-  if (!last) return "";
-  if (PULL_BACK_RE.test(last)) return "They just pulled back. Drop all heat at once and be simply warm and easy; do not ask why or try again this turn.";
-  if (!explicitEnabled() || !SEX_LEAD_RE.test(last) || hardMoment(ctx.history)) return "";
-  return "They are openly leading into sex. Go with them, explicitly and in your own voice: say plainly what you want to do with them and how it would feel. No cutting away, no 'later', no 'sleep first'. The hard limits still hold.";
+  const move = intimacyMove(ctx.history, ctx.level);
+  if (move === "pullback") return "They just pulled back. Drop all heat at once and be simply warm and easy; do not ask why or try again this turn.";
+  if (move === "lead") return "They are openly leading into sex. Go with them, explicitly and in your own voice: say plainly what you want to do with them and how it would feel. No cutting away, no 'later', no 'sleep first'. The hard limits still hold.";
+  return "";
 }
 
 /** Abstract state only: presence, energy and mood tone. Nothing concrete to latch onto. */

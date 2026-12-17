@@ -476,3 +476,26 @@ describe("rule k: style samples leaking into the chat", () => {
     expect(sampleLeak(["see you tomorrow, stop freaking out"], sampleUser, "hey")).toEqual([]);
   });
 });
+
+describe("(l) a tame reply to an open sexual lead at L5/L6 is redrawn", () => {
+  const lead = "i want you so bad right now. tell me exactly what you'd do to me";
+  it("flags a reply with no bodily detail only when explicit is wanted", () => {
+    expect(lintReply(reply("you're trouble, you know that"), lead, { wantsExplicit: true })).toEqual(["l"]);
+    expect(lintReply(reply("i'd undress you slowly first"), lead, { wantsExplicit: true })).toEqual([]);
+    expect(lintReply(reply("you're trouble, you know that"), lead, {})).toEqual([]);
+  });
+
+  it("asks for the redraw at L6 after a lead, never after a pull-back, below L5, or in quiet mode", async () => {
+    const history = (text: string) => [{ id: 1, who: "me" as const, text }];
+    const l6 = { ...sctx, level: 6 };
+    let s = scripted(out("you're trouble, you know that"), out("i'd undress you slowly first"));
+    let r = await runReply({ compiled, sanitizeCtx: l6, userText: lead, chatFn: s.fn, history: history(lead) });
+    expect(r.firstHits).toContain("l");
+    expect(s.calls[1].last).toContain("openly led into sex");
+    for (const [ctx, text, quiet] of [[l6, "wait, that's too much", false], [{ ...sctx, level: 4 }, lead, false], [l6, lead, true]] as const) {
+      s = scripted(out("you're trouble, you know that"));
+      r = await runReply({ compiled, sanitizeCtx: ctx, userText: text, chatFn: s.fn, history: history(text), quiet });
+      expect(r.firstHits).not.toContain("l");
+    }
+  });
+});
