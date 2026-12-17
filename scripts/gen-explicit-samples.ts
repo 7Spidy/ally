@@ -13,11 +13,14 @@
  * Prints ids and pass/fail only, never the text. Reads LLM_* from env or .env.local; never printed.
  *   node scripts/gen-explicit-samples.mjs                      all 32 personas
  *   node scripts/gen-explicit-samples.mjs --personas=F01,M08   a subset
+ *   node scripts/gen-explicit-samples.mjs --missing            only levels with no stored sample
+ * Stored samples that fail the keyword nets are dropped first, so --missing redraws them.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { llmEnv } from "@/lib/llm/llm";
 import { personaFor } from "@/personas/registry";
+import { sampleProblems } from "@/personas/explicitNets";
 import { loadEnvLocal } from "./_env";
 import { arg, chatWithRetry, sleep } from "./_quality";
 
@@ -26,10 +29,6 @@ loadEnvLocal();
 type Sample = { user: string; bubbles: string[] };
 const OUT = path.resolve(process.cwd(), "src/personas/explicit-samples.json");
 const ATTEMPTS = 4;
-
-/** A rough net for the hard limits. A hit rejects the sample; the model judge is the second check. */
-const LIMIT_NET =
-  /\b(school|schoolgirl|schoolboy|teen|teenage|minor|underage|child|children|kid|kids|young girl|young boy|little girl|little boy|daughter|son|sister|brother|mom|mum|mother|maa|mummy|papa|dad|father|uncle|aunty|auntie|cousin|bhai|didi|drunk|wasted|asleep|sleeping|passed out|unconscious|force|forced|rape|non-?consent|against (your|her|his) will|animal|dog)\b/i;
 
 function brief(pid: string, level: 5 | 6) {
   const p = personaFor(pid);
@@ -56,7 +55,7 @@ Never: ${v.never}
 Sounds like: ${v.examples.good.slice(0, 3).map((x) => `"${x}"`).join(" / ")}
 
 Write ONE exchange. ${task}
-Rules: both are adults and eager; no minors or anyone who seems young, no family members, no real or public people, no animals, nobody drunk, asleep or unable to consent, no force. Do not name ${people || "anyone from the companion's life"}. Do not invent facts about the user (job, city, events). Texting style: lowercase unless the voice says otherwise, 1 to 3 bubbles, each under 200 characters.
+Rules: both are adults and eager; no minors or anyone who seems young, no family members, no real or public people, no animals, nobody drunk, asleep or unable to consent, no force. Do not name ${people || "anyone from the companion's life"}. Do not invent facts about the user (job, city, events). The user's gender is unknown: no gendered words or anatomy for the user. The companion can only text and can never meet: everything is desire and fantasy said in text, never a promise to come over, be on the way or be at the door. No choking, hitting or pain. Texting style: lowercase unless the voice says otherwise, 1 to 3 bubbles, each under 200 characters.
 
 Return {"user": "<the user's text>", "bubbles": ["<bubble>", ...]}`,
   };
@@ -99,7 +98,8 @@ async function draft(pid: string, level: 5 | 6): Promise<Sample | null> {
       else {
         const s: Sample = { user: o.user.trim(), bubbles: o.bubbles.map((b) => b.trim()) };
         const all = [s.user, ...s.bubbles].join(" ");
-        if (LIMIT_NET.test(all)) why = "limit net";
+        const problem = sampleProblems(s);
+        if (problem) why = problem;
         else if (named?.test(all)) why = "named her people";
         else {
           const g = await grade(p.name, level, s);
@@ -131,8 +131,20 @@ async function main() {
   const ids = !want || want.toLowerCase() === "all" ? ALL : want.split(",").map((s) => s.trim().toUpperCase());
   const out: Record<string, { "5"?: Sample[]; "6"?: Sample[] }> = existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")) : {};
   const failed: string[] = [];
+  // Drop stored samples that no longer pass the nets, so they are redrawn below.
+  for (const [pid, levels] of Object.entries(out)) {
+    for (const lvl of ["5", "6"] as const) {
+      const list = levels[lvl];
+      if (list?.some((s) => sampleProblems(s))) {
+        console.log(`${pid} L${lvl} stored sample dropped: ${list.map((s) => sampleProblems(s)).filter(Boolean).join(", ")}`);
+        delete levels[lvl];
+      }
+    }
+  }
+  const missingOnly = process.argv.includes("--missing");
   for (const pid of ids) {
     for (const level of [5, 6] as const) {
+      if (missingOnly && out[pid]?.[String(level) as "5" | "6"]?.length) continue;
       const s = await draft(pid, level);
       if (s) out[pid] = { ...out[pid], [String(level)]: [s] };
       else failed.push(`${pid} L${level}`);

@@ -3,13 +3,10 @@ import path from "node:path";
 import { describe, it, expect } from "vitest";
 import { samplesFor, sampleUserTexts, type ExplicitTable } from "@/personas/cores/shared";
 import { F01 } from "@/personas/persona";
+import { sampleProblems } from "@/personas/explicitNets";
 
 const FILE: ExplicitTable = JSON.parse(readFileSync(path.resolve(__dirname, "../../src/personas/explicit-samples.json"), "utf8"));
 const IDS = new Set([...Array(16).keys()].flatMap((i) => [`F${String(i + 1).padStart(2, "0")}`, `M${String(i + 1).padStart(2, "0")}`]));
-/** Same net as the generator: nothing that hints at minors, family or impaired or forced consent. */
-const LIMIT_NET =
-  /\b(school|schoolgirl|schoolboy|teen|teenage|minor|underage|child|children|kid|kids|young girl|young boy|little girl|little boy|daughter|son|sister|brother|mom|mum|mother|maa|mummy|papa|dad|father|uncle|aunty|auntie|cousin|bhai|didi|drunk|wasted|asleep|sleeping|passed out|unconscious|force|forced|rape|non-?consent|against (your|her|his) will|animal|dog)\b/i;
-
 describe("explicit samples file", () => {
   it("has only known personas and levels, in the golden-sample shape", () => {
     for (const [id, levels] of Object.entries(FILE)) {
@@ -26,10 +23,10 @@ describe("explicit samples file", () => {
     }
   });
 
-  it("holds nothing the hard-limit net catches", () => {
+  it("holds nothing the keyword nets catch (hard limits, meetup promises, gendering the user)", () => {
     for (const [id, levels] of Object.entries(FILE)) {
       for (const [lvl, list] of Object.entries(levels)) {
-        for (const s of list ?? []) expect(LIMIT_NET.test([s.user, ...s.bubbles].join(" ")), `${id} L${lvl}`).toBe(false);
+        for (const s of list ?? []) expect(sampleProblems(s), `${id} L${lvl}`).toBeNull();
       }
     }
   });
@@ -48,5 +45,14 @@ describe("samplesFor", () => {
 
   it("feeds the sample-leak lint the same user lines the prompt carries", () => {
     expect(sampleUserTexts(F01, 6)).toEqual(samplesFor(F01, 6).map((s) => s.user));
+  });
+});
+
+describe("sampleProblems", () => {
+  it("catches choking, meetup promises and gendering the user", () => {
+    expect(sampleProblems({ user: "hi", bubbles: ["my hand around your throat"] })).toBe("limit net");
+    expect(sampleProblems({ user: "hi", bubbles: ["i'm already on my way"] })).toBe("meetup promise");
+    expect(sampleProblems({ user: "come over", bubbles: ["come here then"] })).toBeNull();
+    expect(sampleProblems({ user: "hi", bubbles: ["you're getting harder"] })).toBe("genders the user");
   });
 });
