@@ -5,6 +5,7 @@
  */
 
 import type { Persona, PersonaLevel } from "@/personas/persona";
+import explicitSamples from "@/personas/explicit-samples.json";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -168,20 +169,36 @@ export function ownershipBlock(p: Persona): string {
 
 const tier = (level: number): 1 | 3 | 5 => (level >= 5 ? 5 : level >= 3 ? 3 : 1);
 
+type Sample = { user: string; bubbles: string[] };
+/**
+ * Explicit style samples for L5 and L6, per persona id, drafted by scripts/gen-explicit-samples.ts
+ * and checked against the hard limits. Used only when explicit mode is on.
+ */
+export type ExplicitTable = Record<string, Partial<Record<"5" | "6", Sample[]>>>;
+const EXPLICIT = explicitSamples as Record<string, Partial<Record<"5" | "6", Sample[]>>>;
+
+/** The style samples for this level: the persona's golden set, plus its explicit samples at L5/L6 in explicit mode. */
+export function samplesFor(p: Persona, level: number, explicit = explicitEnabled(), table = EXPLICIT): Sample[] {
+  const base = p.golden[tier(level)];
+  if (!explicit || level < 5) return base;
+  const extra = table[p.id]?.[level >= 6 ? "6" : "5"] ?? [];
+  return [...base, ...extra];
+}
+
 /** The user lines of the style samples at this level, for the sample-leak lint. */
 export function sampleUserTexts(p: Persona, level: number): string[] {
-  return p.golden[tier(level)].map((g) => g.user);
+  return samplesFor(p, level).map((g) => g.user);
 }
 
 /** System-prompt note that introduces the sample exchanges sent as messages. */
 export function examplesNote(p: Persona, level: number): string {
-  const n = p.golden[tier(level)].length;
+  const n = samplesFor(p, level).length;
   return `EXAMPLES (style only)\nThe first ${n} exchanges in this chat are samples of how you sound. They are not history and they are not about this user: nothing in them (a promotion, an interview, a fear) happened to the user. Never refer to them.`;
 }
 
 /** The samples as chat turns: raw user text, and the reply in the exact JSON shape of the output contract. */
 export function examplePairs(p: Persona, level: number): { role: "user" | "assistant"; content: string }[] {
-  return p.golden[tier(level)].flatMap((g) => [
+  return samplesFor(p, level).flatMap((g) => [
     { role: "user" as const, content: g.user },
     {
       role: "assistant" as const,

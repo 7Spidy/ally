@@ -7,6 +7,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/unit/**/*.test.ts"],
+    // Prompt snapshots must not move when the generated explicit samples are redrawn.
+    setupFiles: ["tests/unit/setup.ts"],
   },
   resolve: {
     alias: {
