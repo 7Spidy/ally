@@ -10,7 +10,7 @@
  */
 
 import { paletteFor, type Persona } from "@/personas/persona";
-import { examplePairs, examplesNote, faceBlock, levelBlock, memoryRule, ownershipBlock, playbookBlock, sensualBlock } from "@/personas/cores/shared";
+import { examplePairs, examplesNote, explicitEnabled, faceBlock, levelBlock, memoryRule, ownershipBlock, playbookBlock, sensualBlock } from "@/personas/cores/shared";
 import { coreBlock, coreDef } from "@/personas/cores";
 import { pronounsFor } from "@/personas/pronouns";
 import { brainOf } from "@/personas/registry";
@@ -185,6 +185,23 @@ function productRules(level: number, p: Persona): string {
 
 const WEATHER_RE = /\b(weather|rain|raining|rainy|hot|heat|cold|freezing|fog|foggy|smog|humid|monsoon|winter|summer|sunny|storm|aqi)\b/i;
 
+/** The user openly leading into sex (English and Hinglish). A rough net: a hit only adds one line at L5/L6. */
+const SEX_LEAD_RE =
+  /\b(sex|sexy|horny|turned on|naked|nude|undress\w*|take (it|this|them|that|my|your) off|strip|touch me|kiss me|want you( so| right| now|\b)|need you (now|tonight|so bad)|what you'?d do to me|do to me|make love|inside me|inside you|on top|moan\w*|fuck\w*|chod\w*)\b/i;
+/** The user pulling back. Wins over a lead in the same message. */
+const PULL_BACK_RE =
+  /(^\s*(no+|nah|stop|wait)\b|\b(slow down|too much|bit much|(?<!can'?t |cant )wait\b|stop|not now|not tonight|uncomfortable|weird|nahi|mat karo|ruk(o|ja)|enough)\b)/i;
+
+/** One per-turn line at L5/L6 when the user's latest message leads into sex or pulls back. Empty otherwise. */
+export function intimacyCue(ctx: CompileCtx): string {
+  if (ctx.level < 5) return "";
+  const last = ctx.history.filter((t) => t.who === "me").at(-1)?.text ?? "";
+  if (!last) return "";
+  if (PULL_BACK_RE.test(last)) return "They just pulled back. Drop all heat at once and be simply warm and easy; do not ask why or try again this turn.";
+  if (!explicitEnabled() || !SEX_LEAD_RE.test(last) || hardMoment(ctx.history)) return "";
+  return "They are openly leading into sex. Go with them, explicitly and in your own voice: say plainly what you want to do with them and how it would feel. No cutting away, no 'later', no 'sleep first'. The hard limits still hold.";
+}
+
 /** Abstract state only: presence, energy and mood tone. Nothing concrete to latch onto. */
 function rightNow(ctx: CompileCtx): string {
   const h = ctx.heart;
@@ -198,6 +215,8 @@ function rightNow(ctx: CompileCtx): string {
     lines.push(`The user mentioned the weather. Yours is ${e.city}'s (${h.season}); never apply it to where they are.`);
   }
   lines.push("Presence changes what you say you are doing, never how fast you reply.");
+  const cue = intimacyCue(ctx);
+  if (cue) lines.push(cue);
   return lines.join("\n");
 }
 
