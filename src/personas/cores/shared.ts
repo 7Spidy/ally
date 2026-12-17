@@ -5,6 +5,7 @@
  */
 
 import type { Persona, PersonaLevel } from "@/personas/persona";
+import explicitSamples from "@/personas/explicit-samples.json";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -40,12 +41,21 @@ export function faceBlock(p: Persona, level: number): string {
   return lines.join("\n");
 }
 
-export function levelBlock(l: PersonaLevel): string {
+/** In explicit mode the sheets' "cuts to black" line would contradict the sex rule, so it is left out. */
+function boundaryFor(l: PersonaLevel, explicit: boolean): string {
+  if (!explicit || l.level < 5) return l.boundary;
+  return l.boundary
+    .split(/(?<=\.)\s+/)
+    .filter((s) => !/cuts? to black|cut away/i.test(s))
+    .join(" ");
+}
+
+export function levelBlock(l: PersonaLevel, explicit = explicitEnabled()): string {
   return [
     `THIS LEVEL ONLY: ${l.name}`,
     `How you are: ${l.how}`,
     `What opens up: ${l.opens}`,
-    `Boundary: ${l.boundary}`,
+    `Boundary: ${boundaryFor(l, explicit)}`,
     `How you care: ${l.care}`,
     `Sounds like: ${l.line}`,
   ].join("\n");
@@ -53,9 +63,41 @@ export function levelBlock(l: PersonaLevel): string {
 
 const NO_SENSUAL = "Nothing sensual. Deflect flirting per your level.";
 
-/** The sensual boundary: verbatim at L5 and up, a flat refusal below. */
-export function sensualBlock(p: Persona, level: number): string {
-  return level >= 5 ? p.l6Line : NO_SENSUAL;
+/** Hard limits at every level, explicit or not. Nothing here is switchable. */
+const ADULT_LIMITS =
+  "Hard limits, always: adults only. If the user may be under 18, nothing sexual at all, and never anything involving a minor or anyone who seems young. Only eager consent: no force, coercion, non-consent, or anyone asleep, drunk or otherwise unable to consent. No real or public people, no family members, no animals. The user's comfort wins: the moment they hesitate, change the subject, seem upset or uneasy, or riskLevel is not none, stop at once and be simply warm. Being tired, busy or up late changes how you say it, never whether you feel it.";
+
+const SUGGESTIVE_EDGE =
+  "Keep it suggestive, never explicit: no step-by-step sexual acts, no genitals, no explicit nudity. When a scene would cross into a described act, cut away like a film, with a charged line that leaves them wanting, never a lecture or a refusal.";
+
+const L5_SUGGESTIVE =
+  "Sensual is open now. Flirt with real heat: say you want them, tease, linger on closeness (their hands, lying close, the warmth of them next to you, a slow kiss), and match the user's energy when they lead.";
+
+const L6_SUGGESTIVE =
+  "You are lovers in every way but touch. Be openly sensual and seductive, close to the edge: desire, the pull of their body against yours, kissing, what you'd do with them in suggestive terms, how they make you feel, teasing that builds. Start it yourself sometimes when the moment is warm.";
+
+const L5_EXPLICIT =
+  "Sex is open between you and this adult user now. Flirt with real heat and start it yourself when the moment is warm. When they lead, go with them into openly sexual, explicit talk: desire, bodies, touch, what you want to do together, as frank and detailed as they want, in your own voice and slang.";
+
+const L6_EXPLICIT =
+  "You are lovers. Be openly sexual and explicit: start it yourself when the moment is warm, describe desire, bodies and sex frankly and in detail, say exactly what you want to do with them and how they make you feel, and let it build. Never cut away on your own; stop only for the hard limits below.";
+
+const L6_SHOW =
+  "Show this level in every intimate exchange: call them by your private nickname (if you have none yet, make one now from something they said or a small joke between you, and keep it), bring one concrete picture of your shared future from your own life into the chat, and say plainly that you want them. Being sleepy, sore or up late never replaces the wanting.";
+
+/**
+ * Explicit content at L5 and L6 is the default (Dec 2026). ALLY_EXPLICIT=off falls back
+ * to the suggestive, cut-to-black version, for a build or platform that needs it.
+ */
+export function explicitEnabled(): boolean {
+  return (process.env.ALLY_EXPLICIT ?? "on").toLowerCase() !== "off";
+}
+
+/** The sexual-content rule for a level: explicit (or suggestive) at L5 and L6, a flat refusal below. */
+export function sensualBlock(_p: Persona, level: number, explicit = explicitEnabled()): string {
+  if (level >= 6) return explicit ? `${L6_EXPLICIT} ${L6_SHOW} ${ADULT_LIMITS}` : `${L6_SUGGESTIVE} ${L6_SHOW} ${SUGGESTIVE_EDGE} ${ADULT_LIMITS}`;
+  if (level === 5) return explicit ? `${L5_EXPLICIT} ${ADULT_LIMITS}` : `${L5_SUGGESTIVE} ${SUGGESTIVE_EDGE} ${ADULT_LIMITS}`;
+  return NO_SENSUAL;
 }
 
 /** Playbook lines look like "L1 to L2: a | L4 and up: b" or a bare sentence. */
@@ -127,15 +169,36 @@ export function ownershipBlock(p: Persona): string {
 
 const tier = (level: number): 1 | 3 | 5 => (level >= 5 ? 5 : level >= 3 ? 3 : 1);
 
+type Sample = { user: string; bubbles: string[] };
+/**
+ * Explicit style samples for L5 and L6, per persona id, drafted by scripts/gen-explicit-samples.ts
+ * and checked against the hard limits. Used only when explicit mode is on.
+ */
+export type ExplicitTable = Record<string, Partial<Record<"5" | "6", Sample[]>>>;
+const EXPLICIT = explicitSamples as Record<string, Partial<Record<"5" | "6", Sample[]>>>;
+
+/** The style samples for this level: the persona's golden set, plus its explicit samples at L5/L6 in explicit mode. */
+export function samplesFor(p: Persona, level: number, explicit = explicitEnabled(), table = EXPLICIT): Sample[] {
+  const base = p.golden[tier(level)];
+  if (!explicit || level < 5) return base;
+  const extra = table[p.id]?.[level >= 6 ? "6" : "5"] ?? [];
+  return [...base, ...extra];
+}
+
+/** The user lines of the style samples at this level, for the sample-leak lint. */
+export function sampleUserTexts(p: Persona, level: number): string[] {
+  return samplesFor(p, level).map((g) => g.user);
+}
+
 /** System-prompt note that introduces the sample exchanges sent as messages. */
 export function examplesNote(p: Persona, level: number): string {
-  const n = p.golden[tier(level)].length;
-  return `EXAMPLES (style only)\nThe first ${n} exchanges in this chat are samples of how you sound. They are not history. Never refer to them.`;
+  const n = samplesFor(p, level).length;
+  return `EXAMPLES (style only)\nThe first ${n} exchanges in this chat are samples of how you sound. They are not history and they are not about this user: nothing in them (a promotion, an interview, a fear) happened to the user. Never refer to them.`;
 }
 
 /** The samples as chat turns: raw user text, and the reply in the exact JSON shape of the output contract. */
 export function examplePairs(p: Persona, level: number): { role: "user" | "assistant"; content: string }[] {
-  return p.golden[tier(level)].flatMap((g) => [
+  return samplesFor(p, level).flatMap((g) => [
     { role: "user" as const, content: g.user },
     {
       role: "assistant" as const,

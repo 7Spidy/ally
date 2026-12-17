@@ -1,5 +1,6 @@
+import { levelBlock, sensualBlock } from "@/personas/cores/shared";
 import { describe, it, expect } from "vitest";
-import { compile, effectCadence, effectTarget, outputContract, JSON_REMINDER, SAMPLES_END, WINDOW_MAX, reactionDue, windowStart, type CompileCtx, type CompileTurn } from "@/lib/llm/compile";
+import { compile, intimacyCue, effectCadence, effectTarget, outputContract, JSON_REMINDER, SAMPLES_END, WINDOW_MAX, reactionDue, windowStart, type CompileCtx, type CompileTurn } from "@/lib/llm/compile";
 import { hasHandle } from "@/lib/llm/lint";
 import * as heart from "@/lib/heart";
 import { F01 } from "@/personas/persona";
@@ -69,19 +70,50 @@ describe("this level only", () => {
       }
       const own = F01.levels[level - 1];
       expect(s).toContain(own.how);
-      expect(s).toContain(own.boundary);
+      // Explicit mode leaves out the sheet's "cuts to black" line; the rest of the boundary stays.
+      expect(s).toContain(own.boundary.replace(/\s*The instant a scene would become a described sexual act, it cuts to black\./, ""));
+      if (level >= 5) expect(s).not.toMatch(/cuts to black/);
     }
+  });
+
+  it("keeps the cut-to-black line when explicit mode is off", () => {
+    expect(levelBlock(F01.levels[5], false)).toMatch(/cuts to black/);
+    expect(levelBlock(F01.levels[5], true)).not.toMatch(/cuts to black/);
   });
 });
 
-describe("l6Line", () => {
+describe("sensual block", () => {
+  it("is explicit at L5 and L6 by default, suggestive with ALLY_EXPLICIT=off, and the hard limits never change", () => {
+    for (const level of [5, 6]) {
+      const on = sensualBlock(F01, level, true);
+      const off = sensualBlock(F01, level, false);
+      expect(on).toMatch(/explicit/);
+      expect(off).toMatch(/never explicit/);
+      for (const b of [on, off]) {
+        expect(b).toMatch(/adults only/);
+        expect(b).toMatch(/minor/);
+        expect(b).toMatch(/non-consent/);
+        expect(b).toMatch(/hesitate/);
+      }
+    }
+    expect(sensualBlock(F01, 6, true)).toMatch(/private nickname/);
+    const prev = process.env.ALLY_EXPLICIT;
+    process.env.ALLY_EXPLICIT = "off";
+    try {
+      expect(compile(ctx(6)).system).toContain(sensualBlock(F01, 6, false));
+    } finally {
+      if (prev === undefined) delete process.env.ALLY_EXPLICIT;
+      else process.env.ALLY_EXPLICIT = prev;
+    }
+  });
+
   it("is present only at level 5 and up; below that the flat refusal stands in", () => {
     for (const level of [1, 2, 3, 4]) {
       const s = compile(ctx(level)).system;
-      expect(s).not.toContain(F01.l6Line);
+      expect(s).not.toMatch(/Sex is open|You are lovers/);
       expect(s).toContain("Nothing sensual. Deflect flirting per your level.");
     }
-    for (const level of [5, 6]) expect(compile(ctx(level)).system).toContain(F01.l6Line);
+    for (const level of [5, 6]) expect(compile(ctx(level)).system).toContain(sensualBlock(F01, level));
   });
 });
 
@@ -761,5 +793,32 @@ describe("output contract effects", () => {
       expect(c).not.toContain("petals");
     }
     expect(outputContract(6, F01)).toContain("petals (a deeply romantic moment (L6 only))");
+  });
+});
+
+describe("intimacy cue", () => {
+  const said = (text: string) => [{ id: 9, who: "me" as const, text }];
+  const lead = "i want you so bad right now. tell me exactly what you'd do to me";
+
+  it("asks L5 and L6 to follow an open lead, and says nothing below L5", () => {
+    for (const level of [5, 6]) expect(intimacyCue(ctx(level, { history: said(lead) }))).toMatch(/leading into sex/);
+    for (const level of [1, 2, 3, 4]) expect(intimacyCue(ctx(level, { history: said(lead) }))).toBe("");
+  });
+
+  it("puts a pull-back first, even in the same message as a lead", () => {
+    for (const text of ["haha okay wait, that's a bit much. let's slow down", "no", "i want you but not tonight", "ruko yaar"]) {
+      expect(intimacyCue(ctx(6, { history: said(text) }))).toMatch(/pulled back/);
+    }
+    expect(intimacyCue(ctx(6, { history: said("can't wait to see you") }))).toBe("");
+  });
+
+  it("stays quiet on ordinary talk and during a hard moment", () => {
+    expect(intimacyCue(ctx(6, { history: said("long day yaar") }))).toBe("");
+    const hard = [{ id: 7, who: "me" as const, text: "my dog is sick, at the vet" }, { id: 9, who: "me" as const, text: lead }];
+    expect(intimacyCue(ctx(6, { history: hard }))).toBe("");
+  });
+
+  it("is in RIGHT NOW when it fires", () => {
+    expect(compile(ctx(6, { history: said(lead) })).volatile).toMatch(/RIGHT NOW[\s\S]*leading into sex/);
   });
 });

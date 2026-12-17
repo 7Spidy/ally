@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_BASE_URL, DEFAULT_MODEL, buildBody, chat, listModels, requestShape, LlmContentFilter, LlmError } from "@/lib/llm/llm";
+import { dropRepeatedBubbles, dropSampleLeaks } from "@/lib/llm/reply";
 
 const ENV_KEYS = ["LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL", "LLM_RESPONSE_FORMAT", "LLM_MAX_TOKENS_PARAM", "LLM_MAX_TOKENS", "LLM_THINKING", "LLM_TEMPERATURE", "LLM_VAULT_THINKING"];
 const saved: Record<string, string | undefined> = {};
@@ -176,5 +177,30 @@ describe("content filter", () => {
     expect(err).not.toBeInstanceOf(LlmContentFilter);
     expect(err).toBeInstanceOf(LlmError);
     expect(err.message).toBe("llm_empty");
+  });
+});
+
+describe("dropRepeatedBubbles", () => {
+  const out = (texts: string[]) => ({ bubbles: texts.map((text) => ({ text, effect: null })), reaction: null, quoteId: null, screen: null, riskLevel: "none" as const, ageClaimUnder18: false, disclosure: false, mutualVulnerability: false, abusive: false });
+  it("drops a bubble repeated word for word from the previous reply when another is left", () => {
+    const prev = "riya. finally. was starting to think the day swallowed you whole\nwhat kind of long?";
+    const r = dropRepeatedBubbles(out(["Riya. Finally! Was starting to think the day swallowed you whole", "praise in front of everyone hits different"]), prev);
+    expect(r.bubbles.map((b) => b.text)).toEqual(["praise in front of everyone hits different"]);
+  });
+  it("never empties a reply, and ignores short bubbles", () => {
+    expect(dropRepeatedBubbles(out(["was starting to think the day swallowed you whole"]), "was starting to think the day swallowed you whole").bubbles).toHaveLength(1);
+    expect(dropRepeatedBubbles(out(["haha ok", "new thing here"]), "haha ok").bubbles).toHaveLength(2);
+  });
+});
+
+describe("dropSampleLeaks", () => {
+  const out = (texts: string[]) => ({ bubbles: texts.map((text) => ({ text, effect: null })), reaction: null, quoteId: null, screen: null, riskLevel: "none" as const, ageClaimUnder18: false, disclosure: false, mutualVulnerability: false, abusive: false });
+  const samples = { sampleUser: ["big interview tomorrow, i'm freaking out"], userAll: "ok sleep time" };
+  it("drops the bubble that mentions a sample detail when another is left", () => {
+    expect(dropSampleLeaks(out(["goodnight riya", "the interview needs the rested you"]), samples).bubbles.map((b) => b.text)).toEqual(["goodnight riya"]);
+  });
+  it("keeps a lone bubble and anything the user did say", () => {
+    expect(dropSampleLeaks(out(["the interview needs the rested you"]), samples).bubbles).toHaveLength(1);
+    expect(dropSampleLeaks(out(["hi", "good luck at the interview"]), { ...samples, userAll: "my interview is friday" }).bubbles).toHaveLength(2);
   });
 });

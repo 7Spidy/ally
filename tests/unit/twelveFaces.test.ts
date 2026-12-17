@@ -1,3 +1,4 @@
+import { sensualBlock } from "@/personas/cores/shared";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "fs";
 import path from "path";
@@ -92,7 +93,7 @@ describe("twelve faces: compile at L1 to L6", () => {
         expect(c.system).toContain(`CORE (${def.name})`);
         for (const r of def.rules) expect(c.system).toContain(r);
         for (const l of p.levels) if (l.level !== level && l.line !== p.levels[level - 1].line) expect(c.system, `line of L${l.level}`).not.toContain(l.line);
-        if (level >= 5) expect(c.system).toContain(p.l6Line); else expect(c.system).not.toContain(p.l6Line);
+        if (level >= 5) expect(c.system).toContain(sensualBlock(p, level)); else expect(c.system).not.toMatch(/Sex is open|You are lovers/);
         expect(def.romanticEmojiFrom).toBe(brain === "ROMANTIC" ? 3 : 5);
         expect(outputContract(level, p)).toContain(level >= def.romanticEmojiFrom ? "Romantic emoji (\u2764\ufe0f \ud83d\ude18 \ud83d\udc8b \ud83e\udd70 \ud83d\ude0d) are fine" : "No romantic emoji yet");
         expect(compile(ctx(p, level, b)).stablePrefix).toBe(c.stablePrefix);

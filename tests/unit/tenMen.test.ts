@@ -1,3 +1,4 @@
+import { sensualBlock } from "@/personas/cores/shared";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "fs";
 import path from "path";
@@ -123,8 +124,8 @@ describe("compile, the ten men at levels 1 to 6", () => {
         expect(c.system).toContain(`CORE (${def.name})`);
         for (const r of def.rules) expect(c.system).toContain(r);
         for (const l of p.levels) if (l.level !== level && l.line !== p.levels[level - 1].line) expect(c.system, `line of L${l.level}`).not.toContain(l.line);
-        if (level >= 5) expect(c.system).toContain(p.l6Line);
-        else expect(c.system).not.toContain(p.l6Line);
+        if (level >= 5) expect(c.system).toContain(sensualBlock(p, level));
+        else expect(c.system).not.toMatch(/Sex is open|You are lovers/);
         const contract = outputContract(level, p);
         if (level >= def.romanticEmojiFrom) expect(contract).toContain(ROMANTIC_EMOJI);
         else expect(contract).toContain("No romantic emoji yet");

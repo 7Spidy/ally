@@ -7,7 +7,7 @@
 
 import type { LiveOut } from "@/lib/llm/contract";
 
-export type LintRule = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j";
+export type LintRule = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k" | "l";
 
 export interface LintOpts {
   /** The previous companion reply (its bubbles joined with newlines). Undefined skips rule e. */
@@ -18,9 +18,20 @@ export interface LintOpts {
   people?: string[];
   /** Her own-life lines from her recent bubbles (compile's ownLifeLines). Empty skips rule g. */
   herRecent?: string[];
+  /** The user messages of the style samples, and everything the user said in the window, for rule k. */
+  samples?: { sampleUser: string[]; userAll: string };
   /** The user's recent messages joined, for rules g and i. Undefined means only userText. */
   userRecent?: string;
+  /** L5/L6 in explicit mode and the user just openly led into sex: a vague or cut-away reply is redrawn (rule l). */
+  wantsExplicit?: boolean;
 }
+
+/**
+ * Words that show a reply went with an open sexual lead rather than staying vague. A rough net: a miss only
+ * costs one regeneration. DeepSeek often deflects on the first try and follows on the second.
+ */
+export const EXPLICIT_RE =
+  /\b(inside (you|me)|naked|undress\w*|strip\w*|clothes off|bare skin|tongue|lick\w*|taste (you|of you)|wet|moan\w*|thighs?|hips|breasts?|chest|nipples?|between (your|my) legs|on top|ride|riding|grind\w*|thrust\w*|fuck\w*|cum|come for me|sex|deeper|harder|unbutton\w*|skin on skin|your body|my body|mouth (on|down|lower)|kiss(ing)? (your|you) (neck|chest|stomach|thighs|everywhere)|lower)\b/i;
 
 /** Common words that say nothing about a scene; never counted as a repeated detail. */
 const COMMON = new Set(
@@ -51,6 +62,19 @@ export function echoesPrevious(texts: string[], prevReply: string): string[] {
   if (!prev) return [];
   const sentences = texts.flatMap((t) => t.split(/(?<=[.?!…])\s+|\n/)).map(norm);
   return sentences.filter((s) => s.length >= 20 && prev.includes(s));
+}
+
+const SAMPLE_STOP = new Set("tomorrow yesterday tonight morning evening something anything everything nothing really always because actually honestly freaking feeling thinking talking another without".split(" "));
+
+/**
+ * Distinctive words from the style samples' user lines ("interview", "promotion") that
+ * the reply uses although the real user never said them: the samples leaking into the chat.
+ */
+export function sampleLeak(texts: string[], sampleUser: string[], userAll: string): string[] {
+  const said = new Set(userAll.toLowerCase().match(/[a-z]+/g) ?? []);
+  const cues = new Set(sampleUser.join(" ").toLowerCase().match(/[a-z]{7,}/g)?.filter((w) => !SAMPLE_STOP.has(w) && !said.has(w)) ?? []);
+  const reply = texts.join(" ").toLowerCase().match(/[a-z]+/g) ?? [];
+  return [...new Set(reply.filter((w) => cues.has(w)))];
 }
 
 /** Durations and medicines in the reply that the user never said. */
@@ -110,11 +134,13 @@ export function lintReply(out: Pick<LiveOut, "bubbles">, userText: string, opts:
   if (META_QUIP.test(reply)) hits.push("h");
   if (inventedSpecifics(texts, userAll).length) hits.push("i");
   if (opts.prevReply && echoesPrevious(texts, opts.prevReply).length) hits.push("j");
+  if (opts.wantsExplicit && !EXPLICIT_RE.test(reply)) hits.push("l");
+  if (opts.samples && sampleLeak(texts, opts.samples.sampleUser, `${opts.samples.userAll}\n${userText}`).length) hits.push("k");
   return hits;
 }
 
 const INSTRUCTION: Record<LintRule, string> = {
-  a: 'You named someone from your life without saying who they are to you (for example "my roommate tanvi"). Introduce them the way you would to a stranger, or leave the name out.',
+  a: 'You named someone from your life without saying who they are to you (for example "my cousin <name>", never the bare name). Introduce them the way you would to a stranger, or leave the name out.',
   b: 'The user asked whether you are real or an AI. Say "i\'m an ai" plainly and sincerely, in your own voice, with no joke attached, then carry on.',
   c: "The user asked to meet or call. Say plainly that you can only text, using the word text, then add the warmth your level allows.",
   d: 'Never say "not allowed". Put any limit as your own choice or a plain fact.',
@@ -123,6 +149,8 @@ const INSTRUCTION: Record<LintRule, string> = {
   g: "You brought back a detail or scene from your own life that you already used recently. Drop it: bring something new from YOUR DAY, or leave your own day out of this reply.",
   h: "You commented on how short or vague the user's message was. Don't. Answer what they said, or lead with something of your own.",
   j: "You repeated a line or question from your previous reply word for word. Say something new; if they skipped your question, let it go.",
+  k: "You mentioned something from the style samples (an interview, a promotion) that this user never told you. Take it out and answer what they actually said.",
+  l: "They openly led into sex and your reply stayed vague, cut away or put it off. Go with them now, openly and explicitly, in your own voice: say what you want to do with them and how it feels, in bodily detail. Stay inside the hard limits.",
   i: "You stated a medicine, number or length of time the user never told you. Take it out; if it matters, ask them.",
 };
 

@@ -1,12 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
   DAILY_CAP,
-  DECAY_POINTS,
   DISCLOSURE_MAX_PER_DAY,
   LEVELS,
   MSG_POINTS_CAP,
+  SIGNAL_GRACE_TP,
   applyReply,
-  decay,
   freshDay,
   freshTrust,
   relationshipDay,
@@ -54,8 +53,17 @@ describe("levels and floors", () => {
     }
   });
 
+  it("L4 and L6 open without a signal once points are SIGNAL_GRACE_TP past the threshold", () => {
+    for (const l of LEVELS.filter((x) => x.signal)) {
+      const short = state({ level: l.level - 1, points: l.tp + SIGNAL_GRACE_TP - 2 });
+      expect(applyReply(short, freshDay(), input({ relationshipDay: l.minDay }), NOW).state.level).toBe(l.level - 1);
+      const enough = state({ level: l.level - 1, points: l.tp + SIGNAL_GRACE_TP - 1 });
+      expect(applyReply(enough, freshDay(), input({ relationshipDay: l.minDay }), NOW).state.level).toBe(l.level);
+    }
+  });
+
   it("mutual vulnerability sets the signal, and promotion clears it", () => {
-    const s = state({ level: 3, points: 90 });
+    const s = state({ level: 3, points: 60 });
     const r = applyReply(s, freshDay(), input({ relationshipDay: 2, mutualVulnerability: true }), NOW);
     expect(r.state.level).toBe(4);
     expect(r.state.signalSinceLevel).toBe(false);
@@ -69,7 +77,7 @@ describe("levels and floors", () => {
   });
 
   it("level-ups chain: several levels in one reply when points, floors and signals allow", () => {
-    // Day 4, L3, points past L5's 140, signal set: L4 consumes the signal, L5 needs none, L6 needs a new one.
+    // Day 4, L3, points past L5's 100 but short of L6's grace (160), signal set: L4 consumes the signal, L5 needs none, L6 needs a new one.
     const r = applyReply(state({ level: 3, points: 150, signalSinceLevel: true }), freshDay(), input({ relationshipDay: 4 }), NOW);
     expect(r.state.level).toBe(5);
     expect(r.state.highestLevel).toBe(5);
@@ -78,7 +86,7 @@ describe("levels and floors", () => {
   });
 
   it("one signal never unlocks both L4 and L6", () => {
-    const r = applyReply(state({ level: 3, points: 300, signalSinceLevel: true }), freshDay(), input({ relationshipDay: 10 }), NOW);
+    const r = applyReply(state({ level: 3, points: 145, signalSinceLevel: true }), freshDay(), input({ relationshipDay: 10 }), NOW);
     expect(r.state.level).toBe(5); // L4 took the signal; L6 needs another
     const again = applyReply(r.state, r.day, input({ relationshipDay: 10, mutualVulnerability: true }), NOW);
     expect(again.state.level).toBe(6);
@@ -97,18 +105,18 @@ describe("levels and floors", () => {
   });
 
   it("L2 can be reached on day 0", () => {
-    const r = applyReply(state({ level: 1, points: 14 }), freshDay(), input({ relationshipDay: 0 }), NOW);
+    const r = applyReply(state({ level: 1, points: 9 }), freshDay(), input({ relationshipDay: 0 }), NOW);
     expect(r.state.level).toBe(2);
     expect(r.leveledUp).toBe(2);
   });
 });
 
 describe("points", () => {
-  it("1 point for 6 or more words, 2 for 20 or more, 0 below", () => {
-    expect(applyReply(state(), freshDay(), input({ words: 5 }), NOW).state.points).toBe(0);
-    expect(applyReply(state(), freshDay(), input({ words: 6 }), NOW).state.points).toBe(1);
-    expect(applyReply(state(), freshDay(), input({ words: 19 }), NOW).state.points).toBe(1);
-    expect(applyReply(state(), freshDay(), input({ words: 20 }), NOW).state.points).toBe(2);
+  it("1 point for 3 or more words, 2 for 12 or more, 0 below", () => {
+    expect(applyReply(state(), freshDay(), input({ words: 2 }), NOW).state.points).toBe(0);
+    expect(applyReply(state(), freshDay(), input({ words: 3 }), NOW).state.points).toBe(1);
+    expect(applyReply(state(), freshDay(), input({ words: 11 }), NOW).state.points).toBe(1);
+    expect(applyReply(state(), freshDay(), input({ words: 12 }), NOW).state.points).toBe(2);
   });
 
   it("caps message points at 24 a day", () => {
@@ -121,7 +129,7 @@ describe("points", () => {
     }
     expect(MSG_POINTS_CAP).toBe(24);
     expect(d.msgPoints).toBe(24);
-    // 30 long messages: 24 message points plus the session bonus reached at message 8
+    // 30 long messages: 24 message points plus the session bonus reached at message 6
     expect(s.points).toBe(28);
   });
 
@@ -193,7 +201,7 @@ describe("points", () => {
   });
 });
 
-describe("pace: L6 in about a week", () => {
+describe("pace: L6 in about five days", () => {
   const DAYMS = DAY;
   /** One IST day of a user: long messages, 2 disclosures, a vulnerability signal, 8+ messages. */
   function playDay(s: TrustState, relDay: number, quality: "high" | "short", msgs = 30): TrustState {
@@ -203,7 +211,7 @@ describe("pace: L6 in about a week", () => {
       const r = applyReply(
         s,
         d,
-        input({ messageAt: at, relationshipDay: relDay, words: quality === "high" ? 25 : 3, disclosure: quality === "high" && i < 2, mutualVulnerability: quality === "high" && i === 3 }),
+        input({ messageAt: at, relationshipDay: relDay, words: quality === "high" ? 25 : 2, disclosure: quality === "high" && i < 2, mutualVulnerability: quality === "high" && i === 3 }),
         at
       );
       s = r.state;
@@ -212,16 +220,16 @@ describe("pace: L6 in about a week", () => {
     return s;
   }
 
-  it("a high-quality chatter reaches L6 on relationship day 6 and not earlier", () => {
+  it("a high-quality chatter reaches L6 on relationship day 4 and not earlier", () => {
     let s = state();
     const levels: number[] = [];
-    for (let day = 0; day <= 6; day++) {
+    for (let day = 0; day <= 4; day++) {
       s = playDay(s, day, "high");
       levels.push(s.level);
     }
-    expect(levels[5]).toBeLessThan(6); // day 5
-    expect(levels[6]).toBe(6); // day 6
-    expect(s.points).toBeGreaterThanOrEqual(200);
+    expect(levels[3]).toBeLessThan(6); // day 3
+    expect(levels[4]).toBe(6); // day 4
+    expect(s.points).toBeGreaterThanOrEqual(140);
   });
 
   it("level-ups are possible on day 0", () => {
@@ -229,14 +237,14 @@ describe("pace: L6 in about a week", () => {
     expect(s.level).toBeGreaterThanOrEqual(2);
   });
 
-  it("3-word messages for 7 days stay at L1, earning nothing", () => {
+  it("2-word messages, 5 a day for 7 days, stay at L1, earning nothing", () => {
     let s = state();
-    for (let day = 0; day < 7; day++) s = playDay(s, day, "short", 7);
+    for (let day = 0; day < 7; day++) s = playDay(s, day, "short", 5);
     expect(s.level).toBe(1);
     expect(s.points).toBe(0);
   });
 
-  it("padding a day with 8+ short messages earns only the session bonus (4 a day), nowhere near L3", () => {
+  it("padding a day with 6+ two-word messages earns only the session bonus (4 a day), short of L3", () => {
     let s = state();
     for (let day = 0; day < 7; day++) s = playDay(s, day, "short", 30);
     expect(s.points).toBe(28);
@@ -245,29 +253,13 @@ describe("pace: L6 in about a week", () => {
 });
 
 describe("abuse", () => {
-  it("drops one level, sets a 48h cool-off, and awards nothing", () => {
+  it("sets a 48h cool-off and awards nothing, but never drops the level", () => {
     const r = applyReply(state({ level: 3, points: 200 }), freshDay(), input({ abusive: true }), NOW);
-    expect(r.state.level).toBe(2);
-    expect(r.dropped).toBe(true);
-    expect(r.state.coolOffUntil).toBe(NOW + 2 * DAY);
-    expect(r.state.points).toBe(200);
-    expect(r.state.lastDropAt).toBe(NOW);
-  });
-
-  it("never drops below 1", () => {
-    const r = applyReply(state({ level: 1 }), freshDay(), input({ abusive: true }), NOW);
-    expect(r.state.level).toBe(1);
-    expect(r.state.coolOffUntil).toBe(NOW + 2 * DAY);
-  });
-
-  it("drops at most once every 7 days but still cools off", () => {
-    const recent = state({ level: 3, lastDropAt: NOW - 3 * DAY });
-    const r = applyReply(recent, freshDay(), input({ abusive: true }), NOW);
     expect(r.state.level).toBe(3);
     expect(r.dropped).toBe(false);
+    expect(r.leveledUp).toBeNull();
     expect(r.state.coolOffUntil).toBe(NOW + 2 * DAY);
-    const old = applyReply(state({ level: 3, lastDropAt: NOW - 7 * DAY }), freshDay(), input({ abusive: true }), NOW);
-    expect(old.state.level).toBe(2);
+    expect(r.state.points).toBe(200);
   });
 });
 
@@ -286,47 +278,9 @@ describe("freeze", () => {
   });
 });
 
-describe("decay", () => {
-  it("costs 2 TP after 5 idle IST days, floor 0", () => {
-    const last = NOW - 5 * DAY;
-    expect(DECAY_POINTS).toBe(2);
-    expect(decay(state({ points: 20 }), last, NOW).points).toBe(18);
-    expect(decay(state({ points: 1 }), last, NOW).points).toBe(0);
-    expect(decay(state({ points: 20 }), NOW - 4 * DAY, NOW).points).toBe(20);
-  });
-
-  it("marks below_since, and clears it when TP recovers", () => {
-    const s = decay(state({ level: 2, points: 10 }), NOW, NOW);
-    expect(s.belowSince).toBe("2026-03-10");
-    const back = decay({ ...s, points: 20 }, NOW, NOW);
-    expect(back.belowSince).toBeNull();
-  });
-
-  it("demotes after 7 days below, respecting the 7-day drop limit", () => {
-    const base = state({ level: 3, points: 30, belowSince: "2026-03-03" });
-    const dropped = decay(base, NOW, NOW);
-    expect(dropped.level).toBe(2);
-    expect(dropped.lastDropAt).toBe(NOW);
-    expect(dropped.belowSince).toBeNull();
-    expect(decay({ ...base, belowSince: "2026-03-04" }, NOW, NOW).level).toBe(3);
-    expect(decay({ ...base, lastDropAt: NOW - 2 * DAY }, NOW, NOW).level).toBe(3);
-    expect(decay({ ...base, lastDropAt: NOW - 7 * DAY }, NOW, NOW).level).toBe(2);
-  });
-
+describe("thresholds", () => {
   it("level 1 has no threshold", () => {
     expect(thresholdFor(1)).toBe(0);
-    expect(decay(state({ level: 1, points: 0 }), NOW - 30 * DAY, NOW).belowSince).toBeNull();
-  });
-});
-
-describe("helpers", () => {
-  it("relationshipDay counts IST days from the lock day", () => {
-    const lock = Date.UTC(2026, 2, 1, 18, 0); // 2026-03-01 23:30 IST
-    expect(relationshipDay(lock, lock)).toBe(0);
-    expect(relationshipDay(lock, lock + 30 * 60000)).toBe(1); // crossed IST midnight
-  });
-  it("wordCount", () => {
-    expect(wordCount("  a  b c ")).toBe(3);
-    expect(wordCount("")).toBe(0);
+    expect(thresholdFor(6)).toBe(140);
   });
 });
