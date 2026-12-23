@@ -1,29 +1,51 @@
 name: Supabase keep-alive
 
-# Free-tier Supabase projects pause after a week of inactivity. Calling the
-# public.ping() function every 3 days keeps prod and staging awake.
+# Free-tier Supabase projects can pause after a week with too little database
+# activity. Calling public.ping() a few times a day keeps prod and staging awake.
+#
+# Needs four repository secrets (Settings > Secrets and variables > Actions):
+#   PROD_SUPABASE_URL,    PROD_SUPABASE_PUBLISHABLE_KEY
+#   STAGING_SUPABASE_URL, STAGING_SUPABASE_PUBLISHABLE_KEY
 on:
   schedule:
-    - cron: "0 3 */3 * *"
+    - cron: "0 3 * * *"
   workflow_dispatch:
+
+permissions: {}
 
 jobs:
   ping:
+    name: Ping ${{ matrix.target }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      # One project failing must not stop the other from being pinged.
+      fail-fast: false
+      matrix:
+        target: [PROD, STAGING]
     steps:
-      - name: Ping prod
+      - name: Call public.ping()
         env:
-          URL: ${{ secrets.PROD_SUPABASE_URL }}
-          KEY: ${{ secrets.PROD_SUPABASE_PUBLISHABLE_KEY }}
+          TARGET: ${{ matrix.target }}
+          URL: ${{ secrets[format('{0}_SUPABASE_URL', matrix.target)] }}
+          KEY: ${{ secrets[format('{0}_SUPABASE_PUBLISHABLE_KEY', matrix.target)] }}
         run: |
-          curl -fsS -X POST "$URL/rest/v1/rpc/ping" \
-            -H "apikey: $KEY" \
-            -H "Authorization: Bearer $KEY"
-      - name: Ping staging
-        env:
-          URL: ${{ secrets.STAGING_SUPABASE_URL }}
-          KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
-        run: |
-          curl -fsS -X POST "$URL/rest/v1/rpc/ping" \
-            -H "apikey: $KEY" \
-            -H "Authorization: Bearer $KEY"
+          missing=0
+          if [ -z "$URL" ]; then
+            echo "::error::Repository secret ${TARGET}_SUPABASE_URL is not set"
+            missing=1
+          fi
+          if [ -z "$KEY" ]; then
+            echo "::error::Repository secret ${TARGET}_SUPABASE_PUBLISHABLE_KEY is not set"
+            missing=1
+          fi
+          [ "$missing" -eq 0 ] || exit 1
+
+          # apikey header only: publishable keys are not JWTs, so they don't
+          # belong in Authorization: Bearer.
+          for _ in 1 2 3; do
+            curl --fail-with-body -sS --retry 3 --max-time 30 \
+              -X POST "${URL%/}/rest/v1/rpc/ping" \
+              -H "apikey: $KEY"
+            echo
+          done
