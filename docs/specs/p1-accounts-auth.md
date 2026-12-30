@@ -70,7 +70,6 @@ Ally is a Next.js 15 PWA whose entire state is one `AllyState` blob in localStor
 | `app/settings/account/page.tsx` (+ css) | Password set/change, log out, log out everywhere, delete |
 | `app/api/account/delete/route.ts` | POST, service-role delete (§5.9) |
 | `app/api/test/session/route.ts` | E2E-only anonymous session bootstrap (§6.2) |
-| `.github/workflows/supabase-keepalive.yml` | Pings prod and staging every 3 days |
 | `.env.example` | All variables from Appendix A, no values |
 | `scripts/e2e-env.mjs` | Writes `.env.test.local` from `npx supabase status -o env` |
 | `vitest.rls.config.ts`, `tests/rls/rls.test.ts` | RLS tests against local Supabase |
@@ -469,11 +468,6 @@ Remove `settings.signedInPhone` and any phone placeholder text. If `copy.test.ts
 - Render one invisible widget per page that needs it. `getToken()` executes and resolves the token; call `turnstile.reset()` after each use, since tokens are single-use.
 - When `NEXT_PUBLIC_TURNSTILE_BYPASS === "1"`, skip the script and resolve `"XXXX.DUMMY.TOKEN.XXXX"`. This passes only against Cloudflare's test secret.
 - `.env.example` and a code comment state that this flag must never be set on Vercel.
-
-### 5.15 Keep-alive workflow
-- `.github/workflows/supabase-keepalive.yml`: `schedule: cron "0 3 */3 * *"` plus `workflow_dispatch`.
-- For each of prod and staging: `curl -fsS -X POST "$URL/rest/v1/rpc/ping" -H "apikey: $KEY" -H "Authorization: Bearer $KEY"`.
-- Secrets: `PROD_SUPABASE_URL`, `PROD_SUPABASE_PUBLISHABLE_KEY`, `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_PUBLISHABLE_KEY`.
 
 ---
 
